@@ -4,9 +4,30 @@ import { store } from '../core/store';
 
 type AbaLgpd = 'privacidade' | 'faq' | 'politicas';
 
+const LGPD_STORAGE_KEY = 'crivo_lgpd_consent';
+
+interface EstadoConsentimento {
+  aceito: boolean;
+  atualizadoEm?: string;
+}
+
+function lerConsentimento(): EstadoConsentimento {
+  try {
+    const raw = localStorage.getItem(LGPD_STORAGE_KEY);
+    if (!raw) return { aceito: true };
+    const parsed = JSON.parse(raw) as Partial<EstadoConsentimento>;
+    return {
+      aceito: parsed.aceito ?? true,
+      atualizadoEm: parsed.atualizadoEm,
+    };
+  } catch {
+    return { aceito: true };
+  }
+}
+
 export function PaginaLgpd(): HTMLElement {
   let abaAtiva: AbaLgpd = 'privacidade';
-  let consentimentoRegistrado = true;
+  let estadoConsentimento = lerConsentimento();
 
   const container = h('div', { class: 'page-container page-institutional' });
 
@@ -18,7 +39,12 @@ export function PaginaLgpd(): HTMLElement {
     const hero = h(
       'section',
       { class: 'info-hero' },
-      h('div', { class: 'info-hero__badge' }, icon('escudo'), h('span', null, 'Governança & Conformidade')),
+      h(
+        'div',
+        { class: 'info-hero__badge' },
+        icon('escudo'),
+        h('span', null, 'Governança & Conformidade'),
+      ),
       h('h1', { class: 'info-hero__title' }, 'Central de Informações'),
       h(
         'p',
@@ -67,7 +93,13 @@ export function PaginaLgpd(): HTMLElement {
       h('span', null, 'Privacidade e LGPD'),
     );
 
-    const tabsNav = h('nav', { class: 'info-tabs', 'aria-label': 'Navegação da Central de Informações' }, btnFaq, btnPoliticas, btnPrivacidade);
+    const tabsNav = h(
+      'nav',
+      { class: 'info-tabs', 'aria-label': 'Navegação da Central de Informações' },
+      btnFaq,
+      btnPoliticas,
+      btnPrivacidade,
+    );
 
     // Área de Conteúdo
     let tabContent: HTMLElement;
@@ -101,27 +133,59 @@ export function PaginaLgpd(): HTMLElement {
     const bulletList = h(
       'ul',
       { class: 'consent-banner__list' },
-      h('li', null, 'Novos detalhes sobre dados técnicos de hidrômetros e telemetria utilizados para segurança e rastreabilidade.'),
-      h('li', null, 'Especificação de prazo de anonimização após encerramento do vínculo contratual do condomínio.'),
-      h('li', null, 'Canal do encarregado de dados (DPO) destacado para solicitações e exercício de direitos formais.'),
+      h(
+        'li',
+        null,
+        'Novos detalhes sobre dados técnicos de hidrômetros e telemetria utilizados para segurança e rastreabilidade.',
+      ),
+      h(
+        'li',
+        null,
+        'Especificação de prazo de anonimização após encerramento do vínculo contratual do condomínio.',
+      ),
+      h(
+        'li',
+        null,
+        'Canal do encarregado de dados (DPO) destacado para solicitações e exercício de direitos formais.',
+      ),
     );
+
+    const textoStatus = estadoConsentimento.atualizadoEm
+      ? `Consentimento ativo registrado em ${estadoConsentimento.atualizadoEm}.`
+      : 'Consentimento ativo registrado para este usuário.';
 
     const statusConsentimento = h(
       'div',
       { class: 'consent-banner__status' },
       h(
         'span',
-        { class: consentimentoRegistrado ? 'status-pill status-pill--ok' : 'status-pill status-pill--warn' },
-        icon(consentimentoRegistrado ? 'ok' : 'alertas'),
-        h('span', null, consentimentoRegistrado ? 'Consentimento ativo registrado para este usuário.' : 'Consentimento pendente de confirmação.'),
+        {
+          class: estadoConsentimento.aceito
+            ? 'status-pill status-pill--ok'
+            : 'status-pill status-pill--warn',
+        },
+        icon(estadoConsentimento.aceito ? 'ok' : 'alertas'),
+        h(
+          'span',
+          null,
+          estadoConsentimento.aceito ? textoStatus : 'Consentimento pendente de confirmação.',
+        ),
       ),
       h(
         'button',
         {
           class: 'btn btn--outline btn--sm',
           onClick: () => {
-            consentimentoRegistrado = true;
-            store.addToast('Consentimento e aceite aos termos da LGPD atualizados com sucesso!', 'sucesso');
+            const atualizadoEm = new Date().toLocaleString('pt-BR', {
+              dateStyle: 'short',
+              timeStyle: 'short',
+            });
+            estadoConsentimento = { aceito: true, atualizadoEm };
+            localStorage.setItem(LGPD_STORAGE_KEY, JSON.stringify(estadoConsentimento));
+            store.addToast(
+              'Consentimento e aceite aos termos da LGPD atualizados com sucesso!',
+              'sucesso',
+            );
             renderizar();
           },
         },
@@ -157,10 +221,30 @@ export function PaginaLgpd(): HTMLElement {
       h(
         'ul',
         { class: 'info-card__list' },
-        h('li', null, h('strong', null, 'Identificação e contato: '), 'nome, usuário, e-mail e perfil de acesso institucional.'),
-        h('li', null, h('strong', null, 'Dados de consumo hídrico: '), 'leituras de hidrômetro em m³, timestamps, vazão horária e histórico de medições.'),
-        h('li', null, h('strong', null, 'Dados operacionais e auditoria: '), 'logs de autenticação, fotografias anexadas de medidores e eventos de resolução de alertas.'),
-        h('li', null, h('strong', null, 'Metadados condominiais: '), 'identificação de bloco, unidade e parâmetros das bandas tarifárias locais.'),
+        h(
+          'li',
+          null,
+          h('strong', null, 'Identificação e contato: '),
+          'nome, usuário, e-mail e perfil de acesso institucional.',
+        ),
+        h(
+          'li',
+          null,
+          h('strong', null, 'Dados de consumo hídrico: '),
+          'leituras de hidrômetro em m³, timestamps, vazão horária e histórico de medições.',
+        ),
+        h(
+          'li',
+          null,
+          h('strong', null, 'Dados operacionais e auditoria: '),
+          'logs de autenticação, fotografias anexadas de medidores e eventos de resolução de alertas.',
+        ),
+        h(
+          'li',
+          null,
+          h('strong', null, 'Metadados condominiais: '),
+          'identificação de bloco, unidade e parâmetros das bandas tarifárias locais.',
+        ),
       ),
     );
 
@@ -171,11 +255,31 @@ export function PaginaLgpd(): HTMLElement {
       h(
         'ul',
         { class: 'info-card__list' },
-        h('li', null, 'Autenticação, controle de acesso e gestão segura de sessões do gestor condominial.'),
-        h('li', null, 'Monitoramento analítico de consumo, detecção precoce de vazamentos contínuos e anomalias de vazão.'),
-        h('li', null, 'Geração de indicadores preditivos e decomposição explicável da fatura (Total = Esperado + Tarifa + Uso Acima).'),
-        h('li', null, 'Rastreabilidade, prevenção a desperdícios hídricos e suporte a auditorias financeiras condominiais.'),
-        h('li', null, 'Atendimento a obrigações regulatórias, sanitárias e padrões de governança institucional.'),
+        h(
+          'li',
+          null,
+          'Autenticação, controle de acesso e gestão segura de sessões do gestor condominial.',
+        ),
+        h(
+          'li',
+          null,
+          'Monitoramento analítico de consumo, detecção precoce de vazamentos contínuos e anomalias de vazão.',
+        ),
+        h(
+          'li',
+          null,
+          'Geração de indicadores preditivos e decomposição explicável da fatura (Total = Esperado + Tarifa + Uso Acima).',
+        ),
+        h(
+          'li',
+          null,
+          'Rastreabilidade, prevenção a desperdícios hídricos e suporte a auditorias financeiras condominiais.',
+        ),
+        h(
+          'li',
+          null,
+          'Atendimento a obrigações regulatórias, sanitárias e padrões de governança institucional.',
+        ),
       ),
     );
 
@@ -186,20 +290,52 @@ export function PaginaLgpd(): HTMLElement {
       h(
         'ul',
         { class: 'info-card__list' },
-        h('li', null, h('strong', null, 'Art. 7º, I: '), 'consentimento livre e esclarecido do titular.'),
-        h('li', null, h('strong', null, 'Art. 7º, II: '), 'cumprimento de obrigação legal ou regulatória de saneamento.'),
-        h('li', null, h('strong', null, 'Art. 7º, III e V: '), 'execução de contrato de monitoria e procedimentos condominiais.'),
-        h('li', null, h('strong', null, 'Art. 7º, IX: '), 'legítimo interesse do condomínio na redução de desperdício coletivo e proteção ao patrimônio.'),
+        h(
+          'li',
+          null,
+          h('strong', null, 'Art. 7º, I: '),
+          'consentimento livre e esclarecido do titular.',
+        ),
+        h(
+          'li',
+          null,
+          h('strong', null, 'Art. 7º, II: '),
+          'cumprimento de obrigação legal ou regulatória de saneamento.',
+        ),
+        h(
+          'li',
+          null,
+          h('strong', null, 'Art. 7º, III e V: '),
+          'execução de contrato de monitoria e procedimentos condominiais.',
+        ),
+        h(
+          'li',
+          null,
+          h('strong', null, 'Art. 7º, IX: '),
+          'legítimo interesse do condomínio na redução de desperdício coletivo e proteção ao patrimônio.',
+        ),
       ),
     );
 
-    const grid = h('section', { class: 'info-grid' }, cardEscopo, cardDados, cardFinalidades, cardBases);
+    const grid = h(
+      'section',
+      { class: 'info-grid' },
+      cardEscopo,
+      cardDados,
+      cardFinalidades,
+      cardBases,
+    );
 
     // Seção Direitos do Titular & Canal DPO
     const cardDireitos = h(
       'article',
       { class: 'info-card info-card--highlight' },
-      h('h3', { class: 'info-card__title' }, icon('escudo'), h('span', null, 'Direitos dos Titulares (Art. 18 da LGPD)')),
+      h(
+        'h3',
+        { class: 'info-card__title' },
+        icon('escudo'),
+        h('span', null, 'Direitos dos Titulares (Art. 18 da LGPD)'),
+      ),
       h(
         'p',
         { class: 'info-card__text' },
@@ -208,10 +344,26 @@ export function PaginaLgpd(): HTMLElement {
       h(
         'ul',
         { class: 'info-card__list' },
-        h('li', null, 'Confirmação da existência de tratamento e acesso irrestrito aos relatórios de medição do seu condomínio.'),
-        h('li', null, 'Correção de dados incompletos, inexatos ou desatualizados na base cadastral.'),
-        h('li', null, 'Anonimização de registros históricos agregados ou eliminação de fotos após encerramento do contrato.'),
-        h('li', null, 'Portabilidade das séries temporais de consumo em padrão aberto (CSV / JSON).'),
+        h(
+          'li',
+          null,
+          'Confirmação da existência de tratamento e acesso irrestrito aos relatórios de medição do seu condomínio.',
+        ),
+        h(
+          'li',
+          null,
+          'Correção de dados incompletos, inexatos ou desatualizados na base cadastral.',
+        ),
+        h(
+          'li',
+          null,
+          'Anonimização de registros históricos agregados ou eliminação de fotos após encerramento do contrato.',
+        ),
+        h(
+          'li',
+          null,
+          'Portabilidade das séries temporais de consumo em padrão aberto (CSV / JSON).',
+        ),
         h('li', null, 'Revogação do consentimento nos termos da legislação aplicável.'),
       ),
     );
@@ -219,7 +371,12 @@ export function PaginaLgpd(): HTMLElement {
     const cardDpo = h(
       'article',
       { class: 'info-card' },
-      h('h3', { class: 'info-card__title' }, icon('usuario'), h('span', null, 'Encarregado pelo Tratamento de Dados (DPO)')),
+      h(
+        'h3',
+        { class: 'info-card__title' },
+        icon('usuario'),
+        h('span', null, 'Encarregado pelo Tratamento de Dados (DPO)'),
+      ),
       h(
         'p',
         { class: 'info-card__text' },
@@ -228,9 +385,24 @@ export function PaginaLgpd(): HTMLElement {
       h(
         'div',
         { class: 'dpo-contact' },
-        h('div', { class: 'dpo-contact__item' }, h('strong', null, 'Instituição: '), 'UniEVANGÉLICA — Centro Universitário de Anápolis'),
-        h('div', { class: 'dpo-contact__item' }, h('strong', null, 'Canal Oficial: '), 'dpo@crivo.ai'),
-        h('div', { class: 'dpo-contact__item' }, h('strong', null, 'Prazo de Resposta: '), 'Até 15 dias corridos conforme diretriz da ANPD'),
+        h(
+          'div',
+          { class: 'dpo-contact__item' },
+          h('strong', null, 'Instituição: '),
+          'UniEVANGÉLICA — Centro Universitário de Anápolis',
+        ),
+        h(
+          'div',
+          { class: 'dpo-contact__item' },
+          h('strong', null, 'Canal Oficial: '),
+          'dpo@crivo.ai',
+        ),
+        h(
+          'div',
+          { class: 'dpo-contact__item' },
+          h('strong', null, 'Prazo de Resposta: '),
+          'Até 15 dias corridos conforme diretriz da ANPD',
+        ),
       ),
     );
 
@@ -284,7 +456,12 @@ export function PaginaLgpd(): HTMLElement {
       h(
         'section',
         { class: 'info-card' },
-        h('h3', { class: 'info-card__title' }, icon('escudo'), h('span', null, 'Diretriz de Segurança da Informação')),
+        h(
+          'h3',
+          { class: 'info-card__title' },
+          icon('escudo'),
+          h('span', null, 'Diretriz de Segurança da Informação'),
+        ),
         h(
           'p',
           { class: 'info-card__text' },
@@ -294,7 +471,12 @@ export function PaginaLgpd(): HTMLElement {
       h(
         'section',
         { class: 'info-card', style: 'margin-top: var(--space-4);' },
-        h('h3', { class: 'info-card__title' }, icon('documento'), h('span', null, 'Política de Retenção e Descarte de Dados')),
+        h(
+          'h3',
+          { class: 'info-card__title' },
+          icon('documento'),
+          h('span', null, 'Política de Retenção e Descarte de Dados'),
+        ),
         h(
           'p',
           { class: 'info-card__text' },

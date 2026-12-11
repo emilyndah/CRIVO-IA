@@ -144,7 +144,10 @@ export const api = {
       sessaoAtual = null;
       return;
     }
-    const res = await fetch(`${API_URL}/api/v1/auth/logout`, { method: 'POST', credentials: 'include' });
+    const res = await fetch(`${API_URL}/api/v1/auth/logout`, {
+      method: 'POST',
+      credentials: 'include',
+    });
     if (!res.ok) throw new Error('Erro ao encerrar sessão');
   },
 
@@ -182,13 +185,34 @@ export const api = {
       if (mes === '2026-08') {
         return MOCK_RESULTADO_AGOSTO;
       }
-      // Se for outro mês, sintetiza a partir do histórico
+      // Sintetiza o diagnóstico a partir do histórico mensal
       const hist = MOCK_HISTORICO.find((h) => h.mes === mes);
       const valor = hist ? hist.valorPago : 160;
       const esp = hist ? hist.esperado : 160;
       const tar = hist ? hist.reajusteTarifa : 0;
       const d = decompor({ valorPago: valor, esperado: esp, reajusteTarifa: tar });
-      const msg = gerarMensagem(d, d.usoAcima > 0 ? 1 : 0);
+      const mesesAlta = d.usoAcima > 0 ? 1 : 0;
+      const msg = gerarMensagem(d, mesesAlta);
+
+      const alertasMes = [];
+      if (d.usoAcima > 0) {
+        alertasMes.push({
+          id: `alt-${mes}-uso`,
+          titulo: 'Uso acima do esperado no ciclo',
+          descricao: `Consumo excedeu a linha de base em R$ ${Math.round(d.usoAcima)}.`,
+          tipo: 'alta' as const,
+          criadoEm: `${mes}-25T10:00:00Z`,
+        });
+      }
+      if (tar > 0) {
+        alertasMes.push({
+          id: `alt-${mes}-tarifa`,
+          titulo: 'Reajuste de tarifa aplicado',
+          descricao: 'Considerado na decomposição deste mês.',
+          tipo: 'tarifa' as const,
+          criadoEm: `${mes}-01T00:00:00Z`,
+        });
+      }
 
       return {
         mes,
@@ -196,11 +220,13 @@ export const api = {
         esperado: esp,
         reajusteTarifa: tar,
         usoAcimaDoEsperado: d.usoAcima,
-        mesesSeguidosAlta: d.usoAcima > 0 ? 1 : 0,
+        mesesSeguidosAlta: mesesAlta,
         mensagem: msg.texto,
         tomMensagem: msg.tom,
-        unidadesParecidas: MOCK_RESULTADO_AGOSTO.unidadesParecidas,
-        alertasDesteMes: [],
+        unidadesParecidas: MOCK_RESULTADO_AGOSTO.unidadesParecidas.map((u) =>
+          u.destaque ? { ...u, valorPago: valor } : u,
+        ),
+        alertasDesteMes: alertasMes,
       };
     }
     const res = await fetch(`${API_URL}/api/v1/resultado/${mes}`, { credentials: 'include' });
@@ -214,8 +240,22 @@ export const api = {
       await delay(200);
       leiturasSalvas.push(payload);
 
-      // Atualiza o valor pago se a leitura for do mês corrente
-      if (payload.data.startsWith('2026-08')) {
+      const mesLeitura = payload.data.slice(0, 7);
+      const itemHistorico = MOCK_HISTORICO.find((h) => h.mes === mesLeitura) ?? MOCK_HISTORICO[0];
+
+      if (itemHistorico) {
+        itemHistorico.valorPago = payload.valorPago;
+        const dHist = decompor({
+          valorPago: payload.valorPago,
+          esperado: itemHistorico.esperado,
+          reajusteTarifa: itemHistorico.reajusteTarifa,
+        });
+        itemHistorico.usoAcima = dHist.usoAcima;
+        itemHistorico.alertaAtivo = dHist.usoAcima > 0;
+      }
+
+      // Atualiza o painel do mês corrente quando a leitura é do mês ativo ou data mais recente
+      if (mesLeitura === '2026-08' || !MOCK_HISTORICO.some((h) => h.mes === mesLeitura)) {
         MOCK_RESULTADO_AGOSTO.valorPago = payload.valorPago;
         const d = decompor({
           valorPago: payload.valorPago,

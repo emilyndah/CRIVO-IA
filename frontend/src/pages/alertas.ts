@@ -1,16 +1,19 @@
 import { h, mount } from '../core/dom';
 import { dataCurta } from '../core/format';
 import { icon } from '../core/icons';
+import { router } from '../core/router';
 import { store } from '../core/store';
 import { api } from '../services/api';
 import type { AlertaCompleto } from '../services/types';
 
 export async function PaginaAlertas(): Promise<HTMLElement> {
   let alertas: AlertaCompleto[] = [];
+  let erroCarregamento = false;
   try {
     alertas = await api.listarAlertas();
   } catch (err) {
     console.error('Erro ao listar alertas:', err);
+    erroCarregamento = true;
   }
 
   type Filtro = 'todos' | 'alta' | 'tarifa' | 'resolvido';
@@ -19,6 +22,25 @@ export async function PaginaAlertas(): Promise<HTMLElement> {
   const container = h('div', { class: 'stack' });
 
   const renderAlertas = () => {
+    if (erroCarregamento) {
+      mount(
+        container,
+        h(
+          'div',
+          { class: 'empty card' },
+          icon('erro', 'empty__icon'),
+          h('h3', { class: 'empty__title' }, 'Não foi possível carregar os alertas'),
+          h('p', null, 'Verifique a conexão com o serviço e tente novamente.'),
+          h(
+            'button',
+            { type: 'button', class: 'btn btn--sm', onClick: () => void router.reload() },
+            'Tentar novamente',
+          ),
+        ),
+      );
+      return;
+    }
+
     let filtrados = alertas;
     if (filtroAtual === 'alta') {
       filtrados = alertas.filter((a) => a.tipo === 'alta' || a.tipo === 'noturno');
@@ -50,15 +72,19 @@ export async function PaginaAlertas(): Promise<HTMLElement> {
         ? h(
             'button',
             {
-              class: 'btn btn--ghost',
+              class: 'btn btn--ghost btn--sm',
               style: 'margin-left: auto;',
               onClick: async () => {
-                await api.marcarAlertaLido(a.id);
-                a.status = 'resolvido';
-                store.alertasNaoLidos = Math.max(0, store.alertasNaoLidos - 1);
-                store.notify();
-                renderAlertas();
-                store.addToast('Alerta marcado como verificado.', 'sucesso');
+                try {
+                  await api.marcarAlertaLido(a.id);
+                  a.status = 'resolvido';
+                  store.alertasNaoLidos = Math.max(0, store.alertasNaoLidos - 1);
+                  store.notify();
+                  renderAlertas();
+                  store.addToast('Alerta marcado como verificado.', 'sucesso');
+                } catch {
+                  store.addToast('Erro ao atualizar status do alerta.', 'erro');
+                }
               },
             },
             icon('ok'),

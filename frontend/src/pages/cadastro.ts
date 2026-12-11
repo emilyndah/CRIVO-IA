@@ -1,6 +1,5 @@
-import { AppFooter } from '../components/AppFooter';
-import { Logo } from '../components/Logo';
-import { h, s } from '../core/dom';
+import { AuthLayout } from '../components/AuthLayout';
+import { h } from '../core/dom';
 import { icon } from '../core/icons';
 import { router } from '../core/router';
 import { store } from '../core/store';
@@ -46,50 +45,26 @@ export function PaginaCadastro(): HTMLElement {
     }
   };
 
-  // ── Painel Esquerdo (Brand) ──────────────────────────────
-  const painelEsquerdo = h(
+  const demoContent = h(
     'div',
-    { class: 'auth__panel' },
+    null,
     h(
-      'div',
-      null,
-      Logo({ variant: 'white', height: 40, showLink: false }),
-      h(
-        'h2',
-        { class: 'auth__headline', style: 'margin-top: var(--space-8);' },
-        'Comece com o valor da próxima conta.',
-      ),
-      h(
-        'p',
-        { class: 'auth__lead' },
-        'Crie sua conta, cadastre o imóvel e receba o primeiro resultado de diagnóstico hídrico em poucos segundos.',
-      ),
+      'h3',
+      { style: 'font-size: var(--text-md); color: var(--branco); margin-bottom: var(--space-2);' },
+      'Alinhado aos ODS da ONU',
     ),
     h(
-      'div',
-      { class: 'auth__demo' },
-      h(
-        'h3',
-        { style: 'font-size: var(--text-md); color: var(--branco); margin-bottom: var(--space-2);' },
-        'Alinhado aos ODS da ONU',
-      ),
-      h(
-        'p',
-        { style: 'font-size: var(--text-xs); color: var(--nevoa-400); line-height: 1.6;' },
-        'ODS 6 (Água Potável e Eficiência) · ODS 11 (Cidades Sustentáveis). Menos desperdício e mais transparência.',
-      ),
-    ),
-    h('div', { class: 'auth__credit' }, 'UniEVANGÉLICA · Anápolis / GO · 2026'),
-    s(
-      'svg',
-      { class: 'waves', viewBox: '0 0 1200 400', preserveAspectRatio: 'none' },
-      s('path', { d: 'M0,150 C300,50 600,250 900,120 C1050,60 1150,180 1200,150 L1200,400 L0,400 Z' }),
-      s('path', { d: 'M0,200 C250,120 550,280 850,160 C1000,100 1120,240 1200,200 L1200,400 L0,400 Z' }),
+      'p',
+      { style: 'font-size: var(--text-xs); color: var(--nevoa-400); line-height: 1.6;' },
+      'ODS 6 (Água Potável e Eficiência) · ODS 11 (Cidades Sustentáveis). Menos desperdício e mais transparência.',
     ),
   );
 
-  // ── Seletor de Tipologia ─────────────────────────────────
-  const tipologias: { tipo: TipoPredio; titulo: string; ic: 'condominio' | 'escola' | 'saude' | 'comercio' }[] = [
+  const tipologias: {
+    tipo: TipoPredio;
+    titulo: string;
+    ic: 'condominio' | 'escola' | 'saude' | 'comercio';
+  }[] = [
     { tipo: 'condominio', titulo: 'Condomínio', ic: 'condominio' },
     { tipo: 'escola', titulo: 'Escola', ic: 'escola' },
     { tipo: 'saude', titulo: 'Posto de Saúde', ic: 'saude' },
@@ -116,92 +91,88 @@ export function PaginaCadastro(): HTMLElement {
     );
   });
 
-  // ── Painel Direito (Formulário) ──────────────────────────
-  const formWrap = h(
+  const formContent = h(
     'div',
-    { class: 'auth__form-wrap' },
+    null,
+    h('h1', null, 'Crie sua conta'),
+    h('p', null, 'Monitore o consumo hídrico e acabe com o susto no boleto.'),
+    (formError = h('div', { class: 'form-error', style: 'display: none;' })),
     h(
-      'div',
-      { class: 'auth__form' },
-      h('h1', null, 'Crie sua conta'),
-      h('p', null, 'Monitore o consumo hídrico e acabe com o susto no boleto.'),
-      (formError = h('div', { class: 'form-error', style: 'display: none;' })),
+      'form',
+      { onSubmit: handleSubmit },
       h(
-        'form',
-        { onSubmit: handleSubmit },
-        h(
-          'div',
-          { class: 'field' },
-          h('label', { class: 'field__label', for: 'cad-nome' }, 'Seu nome completo'),
-          (inputNome = h('input', {
-            id: 'cad-nome',
-            type: 'text',
-            class: 'input',
-            placeholder: 'Ex: Carlos Eduardo Mendes',
-            required: true,
-          })),
-        ),
-        h(
-          'div',
-          { class: 'field', style: 'margin-top: var(--space-4);' },
-          h('label', { class: 'field__label', for: 'cad-email' }, 'E-mail'),
-          (inputEmail = h('input', {
-            id: 'cad-email',
-            type: 'email',
-            class: 'input',
-            placeholder: 'carlos@condominio.com',
-            required: true,
-          })),
-        ),
-        h(
-          'div',
-          { class: 'field', style: 'margin-top: var(--space-4);' },
-          h('label', { class: 'field__label', for: 'cad-senha' }, 'Senha'),
-          (inputSenha = h('input', {
-            id: 'cad-senha',
-            type: 'password',
-            class: 'input',
-            placeholder: 'Mínimo de 6 caracteres',
-            required: true,
-          })),
-        ),
-        h(
-          'div',
-          { class: 'field', style: 'margin-top: var(--space-4);' },
-          h('label', { class: 'field__label', for: 'cad-predio' }, 'Nome do condomínio ou prédio'),
-          (inputPredio = h('input', {
-            id: 'cad-predio',
-            type: 'text',
-            class: 'input',
-            placeholder: 'Ex: Residencial Parque das Flores',
-            required: true,
-          })),
-        ),
-        h(
-          'div',
-          { class: 'field', style: 'margin-top: var(--space-4);' },
-          h('label', { class: 'field__label' }, 'Tipo de imóvel'),
-          h('div', { class: 'choice-grid' }, ...cardsTipologia),
-        ),
-        h(
-          'div',
-          { style: 'margin-top: var(--space-6);' },
-          h('button', { type: 'submit', class: 'btn btn--block btn--lg' }, 'Criar conta e começar'),
-        ),
+        'div',
+        { class: 'field' },
+        h('label', { class: 'field__label', for: 'cad-nome' }, 'Seu nome completo'),
+        (inputNome = h('input', {
+          id: 'cad-nome',
+          type: 'text',
+          class: 'input',
+          placeholder: 'Ex: Carlos Eduardo Mendes',
+          required: true,
+        })),
       ),
       h(
-        'p',
-        { class: 'auth__switch' },
-        'Já possui uma conta? ',
-        h('a', { href: '/entrar' }, 'Entrar'),
+        'div',
+        { class: 'field', style: 'margin-top: var(--space-4);' },
+        h('label', { class: 'field__label', for: 'cad-email' }, 'E-mail'),
+        (inputEmail = h('input', {
+          id: 'cad-email',
+          type: 'email',
+          class: 'input',
+          placeholder: 'carlos@condominio.com',
+          required: true,
+        })),
       ),
+      h(
+        'div',
+        { class: 'field', style: 'margin-top: var(--space-4);' },
+        h('label', { class: 'field__label', for: 'cad-senha' }, 'Senha'),
+        (inputSenha = h('input', {
+          id: 'cad-senha',
+          type: 'password',
+          class: 'input',
+          placeholder: 'Mínimo de 6 caracteres',
+          required: true,
+        })),
+      ),
+      h(
+        'div',
+        { class: 'field', style: 'margin-top: var(--space-4);' },
+        h('label', { class: 'field__label', for: 'cad-predio' }, 'Nome do condomínio ou prédio'),
+        (inputPredio = h('input', {
+          id: 'cad-predio',
+          type: 'text',
+          class: 'input',
+          placeholder: 'Ex: Residencial Parque das Flores',
+          required: true,
+        })),
+      ),
+      h(
+        'div',
+        { class: 'field', style: 'margin-top: var(--space-4);' },
+        h('label', { class: 'field__label' }, 'Tipo de imóvel'),
+        h('div', { class: 'choice-grid' }, ...cardsTipologia),
+      ),
+      h(
+        'div',
+        { style: 'margin-top: var(--space-6);' },
+        h('button', { type: 'submit', class: 'btn btn--block btn--lg' }, 'Criar conta e começar'),
+      ),
+    ),
+    h(
+      'p',
+      { class: 'auth__switch' },
+      'Já possui uma conta? ',
+      h('a', { href: '/entrar' }, 'Entrar'),
     ),
   );
 
-  return h(
-    'div',
-    { class: 'auth-wrapper' },
-    h('div', { class: 'auth' }, painelEsquerdo, formWrap),
-    AppFooter(),
-  );
+  return AuthLayout({
+    headline: 'Comece com o valor da próxima conta.',
+    lead: 'Crie sua conta, cadastre o imóvel e receba o primeiro resultado de diagnóstico hídrico em poucos segundos.',
+    demoContent,
+    credit: 'UniEVANGÉLICA · Anápolis / GO · 2026',
+    formContent,
+  });
 }

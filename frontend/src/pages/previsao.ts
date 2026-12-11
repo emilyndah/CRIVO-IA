@@ -48,7 +48,38 @@ export async function PaginaPrevisao(): Promise<HTMLElement> {
   let inputData: HTMLInputElement;
   let inputTemperatura: HTMLInputElement;
   let btnPrever: HTMLButtonElement;
-  const resultadoContainer = h('div', { style: 'margin-top: var(--space-6);' });
+
+  const placeholderPainel = h(
+    'aside',
+    { class: 'card enter', style: '--i: 1;' },
+    h('div', { class: 'card__header' }, h('h2', { class: 'card__title' }, 'Resultado da previsão')),
+    h(
+      'div',
+      { class: 'stack' },
+      h(
+        'div',
+        { class: 'alert-item' },
+        h('div', { class: 'alert-item__title' }, 'Como funciona'),
+        h(
+          'div',
+          { class: 'alert-item__desc' },
+          'Selecione uma data e informe a temperatura esperada. O modelo identifica automaticamente se é dia útil ou fim de semana.',
+        ),
+      ),
+      h(
+        'div',
+        { class: 'alert-item' },
+        h('div', { class: 'alert-item__title' }, 'Conversão financeira automática'),
+        h(
+          'div',
+          { class: 'alert-item__desc' },
+          `Os litros previstos são convertidos em R$ com a tarifa atual do imóvel (${brl(tarifa, { centavos: true })}/m³).`,
+        ),
+      ),
+    ),
+  );
+
+  const resultadoContainer = h('div', { style: 'display: contents;' }, placeholderPainel);
 
   const renderResultado = (resp: RespostaPrevisao) => {
     const { dataBr, diaSemana } = formatarDataComDia(resp.data);
@@ -60,12 +91,12 @@ export async function PaginaPrevisao(): Promise<HTMLElement> {
     const volumeM3Fmt = fmtNumero.format(resp.consumo_previsto_litros / 1000);
 
     const card = h(
-      'article',
+      'aside',
       { class: 'card enter', style: '--i: 1;' },
       h(
         'div',
         { class: 'card__header' },
-        h('span', { class: 'card__eyebrow' }, 'Consumo esperado pelo modelo'),
+        h('h2', { class: 'card__title' }, 'Consumo esperado pelo modelo'),
         h(
           'span',
           { class: `tag ${resp.fim_de_semana ? 'tag--alerta' : 'tag--marca'}` },
@@ -89,7 +120,11 @@ export async function PaginaPrevisao(): Promise<HTMLElement> {
         h(
           'div',
           { class: 'row' },
-          h('span', { class: 'row__main' }, `Custo estimado (tarifa ${brl(tarifa, { centavos: true })}/m³)`),
+          h(
+            'span',
+            { class: 'row__main' },
+            `Custo estimado (tarifa ${brl(tarifa, { centavos: true })}/m³)`,
+          ),
           h('span', { class: 'row__value mono' }, valorFmt),
         ),
         h(
@@ -148,6 +183,11 @@ export async function PaginaPrevisao(): Promise<HTMLElement> {
     },
     h(
       'div',
+      { class: 'card__header' },
+      h('h2', { class: 'card__title' }, 'Parâmetros da previsão'),
+    ),
+    h(
+      'div',
       { class: 'grid grid--2' },
       h(
         'div',
@@ -160,7 +200,11 @@ export async function PaginaPrevisao(): Promise<HTMLElement> {
           value: hojeISO(),
           required: true,
         })),
-        h('span', { class: 'field__hint' }, 'Define automaticamente se é dia útil ou fim de semana.'),
+        h(
+          'span',
+          { class: 'field__hint' },
+          'Define automaticamente se é dia útil ou fim de semana.',
+        ),
       ),
       h(
         'div',
@@ -181,10 +225,13 @@ export async function PaginaPrevisao(): Promise<HTMLElement> {
     ),
     h(
       'div',
-      { style: 'margin-top: var(--space-6); display: flex; justify-content: flex-end;' },
+      {
+        style:
+          'margin-top: auto; padding-top: var(--space-6); display: flex; justify-content: flex-end;',
+      },
       (btnPrever = h(
         'button',
-        { type: 'submit', class: 'btn' },
+        { type: 'submit', class: 'btn btn--lg' },
         icon('termometro'),
         'Prever',
       )),
@@ -209,7 +256,6 @@ export async function PaginaPrevisao(): Promise<HTMLElement> {
       ),
       h('div', { class: 'page-header__actions' }, badgeStatus),
     ),
-    form,
-    resultadoContainer,
+    h('div', { class: 'grid grid--main-aside' }, form, resultadoContainer),
   );
 }

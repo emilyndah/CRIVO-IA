@@ -1,18 +1,22 @@
+import { abrirModal, confirmarModal } from '../components/Modal';
 import { h, mount } from '../core/dom';
 import { brl } from '../core/format';
 import { icon } from '../core/icons';
+import { router } from '../core/router';
 import { store } from '../core/store';
 import { api } from '../services/api';
 import type { Unidade } from '../services/types';
 
 export async function PaginaUnidades(): Promise<HTMLElement> {
   let unidades: Unidade[] = [];
+  let erroCarregamento = false;
   const predio = store.predio;
 
   try {
     unidades = await api.listarUnidades();
   } catch (err) {
     console.error('Erro ao listar unidades:', err);
+    erroCarregamento = true;
   }
 
   const containerLista = h('div', { class: 'rows' });
@@ -24,6 +28,29 @@ export async function PaginaUnidades(): Promise<HTMLElement> {
 
   const renderLista = () => {
     valorCountUnidades.textContent = String(unidades.length);
+
+    if (erroCarregamento) {
+      mount(
+        containerLista,
+        h(
+          'div',
+          { class: 'empty' },
+          icon('erro', 'empty__icon'),
+          h('h3', { class: 'empty__title' }, 'Erro ao carregar unidades'),
+          h('p', null, 'Não foi possível buscar a lista de unidades no momento.'),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn btn--sm',
+              onClick: () => void router.reload(),
+            },
+            'Tentar novamente',
+          ),
+        ),
+      );
+      return;
+    }
 
     if (unidades.length === 0) {
       mount(
@@ -41,14 +68,24 @@ export async function PaginaUnidades(): Promise<HTMLElement> {
       const btnExcluir = h(
         'button',
         {
+          type: 'button',
           class: 'btn btn--danger btn--icon',
           'aria-label': `Excluir unidade ${u.nome}`,
           onClick: async () => {
-            if (confirm(`Remover a unidade "${u.nome}"?`)) {
+            const confirmado = await confirmarModal({
+              titulo: 'Remover unidade',
+              mensagem: `Deseja remover "${u.nome}" do comparativo deste imóvel?`,
+              textoConfirmar: 'Remover',
+              perigoso: true,
+            });
+            if (!confirmado) return;
+            try {
               await api.excluirUnidade(u.id);
               unidades = unidades.filter((item) => item.id !== u.id);
               renderLista();
               store.addToast(`Unidade "${u.nome}" removida.`);
+            } catch {
+              store.addToast('Erro ao remover unidade.', 'erro');
             }
           },
         },
@@ -105,6 +142,127 @@ export async function PaginaUnidades(): Promise<HTMLElement> {
 
   renderLista();
 
+  // ── Modal de Edição do Imóvel e Tarifa ───────────────────
+  const abrirEditorPredio = () => {
+    let inNome: HTMLInputElement;
+    let inCidade: HTMLInputElement;
+    let inEstado: HTMLInputElement;
+    let inTarifa: HTMLInputElement;
+
+    const formEdicao = h(
+      'form',
+      {
+        id: 'form-editar-predio',
+        onSubmit: async (e: Event) => {
+          e.preventDefault();
+          const nome = inNome.value.trim();
+          const cidade = inCidade.value.trim();
+          const estado = inEstado.value.trim().toUpperCase();
+          const tarifa = parseFloat(inTarifa.value.replace(',', '.'));
+
+          if (!nome || !cidade || !estado || isNaN(tarifa) || tarifa <= 0) {
+            store.addToast('Preencha todos os campos com valores válidos.', 'erro');
+            return;
+          }
+
+          try {
+            const atualizado = await api.atualizarPredio({
+              nome,
+              cidade,
+              estado,
+              tarifaVigenteAgua: tarifa,
+            });
+            store.predio = atualizado;
+            store.notify();
+            fechar();
+            store.addToast('Dados do imóvel e tarifa atualizados!', 'sucesso');
+            void router.reload();
+          } catch {
+            store.addToast('Erro ao atualizar dados do imóvel.', 'erro');
+          }
+        },
+      },
+      h(
+        'div',
+        { class: 'field' },
+        h('label', { class: 'field__label', for: 'edit-predio-nome' }, 'Nome do imóvel'),
+        (inNome = h('input', {
+          id: 'edit-predio-nome',
+          class: 'input',
+          value: predio?.nome || 'Condomínio Exemplo',
+          required: true,
+        })),
+      ),
+      h(
+        'div',
+        { class: 'grid grid--2', style: 'margin-top: var(--space-4);' },
+        h(
+          'div',
+          { class: 'field' },
+          h('label', { class: 'field__label', for: 'edit-predio-cidade' }, 'Cidade'),
+          (inCidade = h('input', {
+            id: 'edit-predio-cidade',
+            class: 'input',
+            value: predio?.cidade || 'Anápolis',
+            required: true,
+          })),
+        ),
+        h(
+          'div',
+          { class: 'field' },
+          h('label', { class: 'field__label', for: 'edit-predio-estado' }, 'UF'),
+          (inEstado = h('input', {
+            id: 'edit-predio-estado',
+            class: 'input',
+            maxlength: '2',
+            value: predio?.estado || 'GO',
+            required: true,
+          })),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'field', style: 'margin-top: var(--space-4);' },
+        h(
+          'label',
+          { class: 'field__label', for: 'edit-predio-tarifa' },
+          'Tarifa vigente de água (R$/m³)',
+        ),
+        (inTarifa = h('input', {
+          id: 'edit-predio-tarifa',
+          class: 'input input--mono',
+          type: 'number',
+          step: '0.01',
+          min: '0.1',
+          value: String(predio?.tarifaVigenteAgua ?? 10.0),
+          required: true,
+        })),
+        h(
+          'span',
+          { class: 'field__hint' },
+          'Usada nas conversões de volume e na estimativa de custos.',
+        ),
+      ),
+    );
+
+    const btnCancelar = h(
+      'button',
+      { type: 'button', class: 'btn btn--ghost', onClick: () => fechar() },
+      'Cancelar',
+    );
+    const btnSalvar = h(
+      'button',
+      { type: 'submit', form: 'form-editar-predio', class: 'btn' },
+      'Salvar alterações',
+    );
+
+    const fechar = abrirModal({
+      titulo: 'Editar imóvel e tarifa',
+      conteudo: formEdicao,
+      acoes: [btnCancelar, btnSalvar],
+    });
+  };
+
   // ── Faixa Limpa do Edifício ──────────────────────────────
   const faixaImovel = h(
     'section',
@@ -138,7 +296,7 @@ export async function PaginaUnidades(): Promise<HTMLElement> {
       h(
         'div',
         { class: 'summary-strip__value mono', style: 'color: var(--color-brand-strong);' },
-        `${brl(predio?.tarifaVigenteAgua ?? 10.0)} / m³`,
+        `${brl(predio?.tarifaVigenteAgua ?? 10.0, { centavos: true })} / m³`,
       ),
     ),
   );
@@ -241,6 +399,20 @@ export async function PaginaUnidades(): Promise<HTMLElement> {
           'p',
           { class: 'page-header__subtitle' },
           'Gerencie os apartamentos ou setores usados para comparar o consumo.',
+        ),
+      ),
+      h(
+        'div',
+        { class: 'page-header__actions' },
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn btn--ghost btn--sm',
+            onClick: abrirEditorPredio,
+          },
+          icon('editar'),
+          'Editar imóvel e tarifa',
         ),
       ),
     ),
