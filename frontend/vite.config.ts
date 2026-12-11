@@ -16,15 +16,16 @@ function cspApiOrigin(apiUrl: string | undefined): Plugin {
   }
   return {
     name: 'crivo-csp-api-origin',
-    transformIndexHtml: (html) => html.replace('__API_ORIGIN__', origin),
+    transformIndexHtml: (html) => html.replaceAll('__API_ORIGIN__', origin),
   };
 }
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const apiUrl = env.VITE_API_URL || (mode === 'development' ? 'http://localhost:8000' : '');
 
   return {
-    plugins: [cspApiOrigin(env.VITE_API_URL)],
+    plugins: [cspApiOrigin(apiUrl)],
     server: { port: 5173, strictPort: true },
     preview: { port: 4173 },
     build: {

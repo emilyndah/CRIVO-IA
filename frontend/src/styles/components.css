@@ -548,11 +548,16 @@
 /* ---------- Formulários ---------- */
 .field {
   display: grid;
+  align-content: start;
   gap: var(--space-2);
 }
 
 .field + .field {
   margin-top: var(--space-4);
+}
+
+.grid > .field + .field {
+  margin-top: 0;
 }
 
 .field__label {
