@@ -65,7 +65,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  --logo-h: 32px;
+  --logo-h: 38px;
 }
 
 .nav {
@@ -386,7 +386,7 @@
   padding: var(--space-10) clamp(var(--space-8), 5vw, var(--space-16));
   background: var(--gradient-ink);
   color: var(--nevoa-300);
-  --logo-h: 44px;
+  --logo-h: 64px;
 }
 
 .auth__headline {

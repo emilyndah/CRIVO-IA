@@ -68,7 +68,7 @@ export function AppShell({ activePath, content }: AppShellOptions): HTMLElement 
   const sidebarHead = h(
     'div',
     { class: 'sidebar__head' },
-    h('div', { class: 'sidebar__brand' }, Logo({ variant: 'white', height: 32 })),
+    h('div', { class: 'sidebar__brand' }, Logo({ variant: 'white', height: 38 })),
     toggleBtn,
   );
 
