@@ -90,7 +90,7 @@ export async function PaginaHistorico(): Promise<HTMLElement> {
                   null,
                   h(
                     'div',
-                    { style: 'display: flex; align-items: center; gap: var(--space-2);' },
+                    { style: 'display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);' },
                     h(
                       'h2',
                       { class: 'card__title', style: 'text-transform: capitalize;' },
@@ -119,8 +119,8 @@ export async function PaginaHistorico(): Promise<HTMLElement> {
               h(
                 'div',
                 {
-                  style:
-                    'margin-top: auto; padding-top: var(--space-4); display: flex; justify-content: flex-end;',
+                  class: 'form-actions',
+                  style: 'margin-top: auto; padding-top: var(--space-4);',
                 },
                 btnVerMes,
               ),

@@ -280,7 +280,8 @@
 
 .card__header {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   margin-bottom: var(--space-4);
@@ -411,6 +412,7 @@
 
 .legend__label {
   flex: 1;
+  min-width: 0;
   font-weight: var(--weight-medium);
   color: var(--color-text);
 }
@@ -419,6 +421,8 @@
   font-family: var(--font-mono);
   font-weight: var(--weight-semibold);
   font-size: var(--text-md);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .legend__row--overuse .legend__value {
@@ -721,6 +725,8 @@
 .row__value {
   font-family: var(--font-mono);
   font-weight: var(--weight-medium);
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .row--highlight {
@@ -899,11 +905,34 @@
 }
 
 @media (max-width: 768px) {
+  .summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .summary-strip__item {
+    border-bottom: 1px solid var(--color-border);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .summary-strip__item:nth-child(even) {
+    border-right: none;
+  }
+
+  .summary-strip__item:nth-last-child(-n + 2) {
+    border-bottom: none;
+  }
+
   .app-footer {
     flex-direction: column;
     padding: var(--space-4);
+    padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
     text-align: center;
     gap: var(--space-2);
+  }
+
+  .footer__links {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 }
 
@@ -1321,6 +1350,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .faq-card__question::-webkit-details-marker {
@@ -1376,6 +1406,8 @@
 
 .modal {
   width: min(100%, 30rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -1408,6 +1440,7 @@
 
 .modal__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
@@ -1523,14 +1556,131 @@
 }
 
 @media (max-width: 640px) {
-  .forecast-chart {
-    gap: var(--space-1);
-    height: 10.5rem;
+  .segmented {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .segmented button {
+    padding: var(--space-2) var(--space-1);
+    font-size: var(--text-xs);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card {
+    padding: var(--space-4);
+  }
+
+  .card__header {
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .row {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .info-hero {
+    padding: var(--space-4);
+  }
+
+  .info-hero__title {
+    font-size: 1.4rem;
+  }
+
+  .info-tab-btn {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-xs);
+  }
+
+  .consent-banner {
+    padding: var(--space-4);
+  }
+
+  .consent-banner__status {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .status-pill {
+    white-space: normal;
+    line-height: 1.35;
   }
 
   .forecast-col__val,
   .forecast-col__label {
     font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .row:not(:has(.btn)) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+  }
+
+  .row:not(:has(.btn)) .row__value {
+    text-align: left;
+  }
+
+  .forecast-chart {
+    grid-template-columns: repeat(7, minmax(3.15rem, 1fr));
+    overflow-x: auto;
+    padding-bottom: var(--space-2);
+    gap: var(--space-2);
+    height: 11rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .choice-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .btn {
+    white-space: normal;
+    text-align: center;
+    padding-block: var(--space-2);
+  }
+
+  .btn--icon {
+    padding: 0;
+  }
+
+  .modal {
+    padding: var(--space-5);
+  }
+
+  .modal__actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .modal__actions .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 440px) {
+  .summary-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-strip__item {
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .summary-strip__item:last-child {
+    border-bottom: none;
   }
 }
 

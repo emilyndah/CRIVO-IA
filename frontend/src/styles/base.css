@@ -17,10 +17,12 @@ html {
   text-size-adjust: 100%;
   color-scheme: light;
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
   min-height: 100dvh;
+  overflow-x: clip;
   font-family: var(--font-sans);
   font-size: var(--text-md);
   line-height: 1.55;
@@ -28,6 +30,11 @@ body {
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+body.is-scroll-locked {
+  overflow: hidden;
+  touch-action: none;
 }
 
 img,

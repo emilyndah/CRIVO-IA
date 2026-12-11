@@ -13,27 +13,41 @@ export interface AppShellOptions {
 
 const SIDEBAR_STORAGE_KEY = 'crivo_sidebar_collapsed';
 let unsubscribeShell: (() => void) | null = null;
+let cleanupShellKeydown: (() => void) | null = null;
 
 export function AppShell({ activePath, content }: AppShellOptions): HTMLElement {
   let isDrawerOpen = false;
-  let isCollapsed = localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+  let savedCollapsed: string | null;
+  try {
+    savedCollapsed = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+  } catch {
+    savedCollapsed = null;
+  }
+  let isCollapsed = savedCollapsed === '1' || savedCollapsed === 'true';
+
+  document.body.classList.remove('is-scroll-locked');
+
+  const toggleDrawer = (open?: boolean) => {
+    isDrawerOpen = typeof open === 'boolean' ? open : !isDrawerOpen;
+    shell.classList.toggle('is-drawer-open', isDrawerOpen);
+    menuBtn.setAttribute('aria-expanded', String(isDrawerOpen));
+    document.body.classList.toggle('is-scroll-locked', isDrawerOpen);
+  };
 
   const scrim = h('div', {
     class: 'scrim',
     onClick: () => toggleDrawer(false),
   });
 
-  const toggleDrawer = (open?: boolean) => {
-    isDrawerOpen = typeof open === 'boolean' ? open : !isDrawerOpen;
-    shell.classList.toggle('is-drawer-open', isDrawerOpen);
-  };
-
   // ── Topbar (Mobile) ──────────────────────────────────
   const menuBtn = h(
     'button',
     {
+      type: 'button',
       class: 'btn btn--icon',
       'aria-label': 'Abrir menu de navegação',
+      'aria-expanded': 'false',
+      'aria-controls': 'app-sidebar',
       onClick: () => toggleDrawer(true),
     },
     icon('menu'),
@@ -53,7 +67,11 @@ export function AppShell({ activePath, content }: AppShellOptions): HTMLElement 
       onClick: () => {
         isCollapsed = !isCollapsed;
         shell.classList.toggle('is-sidebar-collapsed', isCollapsed);
-        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(isCollapsed));
+        try {
+          localStorage.setItem(SIDEBAR_STORAGE_KEY, isCollapsed ? '1' : '0');
+        } catch {
+          // Ignora indisponibilidade de storage
+        }
         toggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
         toggleBtn.setAttribute(
           'aria-label',
@@ -65,11 +83,24 @@ export function AppShell({ activePath, content }: AppShellOptions): HTMLElement 
     icon('painel'),
   );
 
+  const closeBtn = h(
+    'button',
+    {
+      type: 'button',
+      class: 'sidebar__close',
+      'aria-label': 'Fechar menu de navegação',
+      title: 'Fechar menu',
+      onClick: () => toggleDrawer(false),
+    },
+    icon('fechar'),
+  );
+
   const sidebarHead = h(
     'div',
     { class: 'sidebar__head' },
     h('div', { class: 'sidebar__brand' }, Logo({ variant: 'white', height: 46 })),
     toggleBtn,
+    closeBtn,
   );
 
   // ── Navegação ────────────────────────────────────────
@@ -127,6 +158,7 @@ export function AppShell({ activePath, content }: AppShellOptions): HTMLElement 
       class: 'sidebar__logout',
       title: 'Sair',
       onClick: async () => {
+        toggleDrawer(false);
         await api.logout();
         store.usuario = null;
         router.navigate('/entrar');
@@ -138,7 +170,7 @@ export function AppShell({ activePath, content }: AppShellOptions): HTMLElement 
 
   const footer = h('div', { class: 'sidebar__footer' }, predioEl, usuarioEl, logoutBtn);
 
-  const sidebar = h('aside', { class: 'sidebar' }, sidebarHead, nav, footer);
+  const sidebar = h('aside', { id: 'app-sidebar', class: 'sidebar' }, sidebarHead, nav, footer);
 
   // ── Main Content Container ───────────────────────────
   const main = h('main', { class: 'main', id: 'main-content', tabindex: -1 }, content);
@@ -166,6 +198,15 @@ export function AppShell({ activePath, content }: AppShellOptions): HTMLElement 
       usuarioEl.textContent = store.usuario.nome;
     }
   });
+
+  cleanupShellKeydown?.();
+  const handleKeydown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && isDrawerOpen) {
+      toggleDrawer(false);
+    }
+  };
+  document.addEventListener('keydown', handleKeydown);
+  cleanupShellKeydown = () => document.removeEventListener('keydown', handleKeydown);
 
   return shell;
 }

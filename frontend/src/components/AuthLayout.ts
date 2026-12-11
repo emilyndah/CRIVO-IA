@@ -66,7 +66,7 @@ export function AuthLayout({
       'div',
       { style: 'position: relative; z-index: 1;' },
       Logo({ variant: 'color', height: 64, showLink: false }),
-      h('h2', { class: 'auth__headline', style: 'margin-top: var(--space-8);' }, headline),
+      h('h2', { class: 'auth__headline' }, headline),
       h('p', { class: 'auth__lead' }, lead),
     ),
     h('div', { class: 'auth__demo' }, demoContent),
