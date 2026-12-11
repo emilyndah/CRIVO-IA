@@ -1,5 +1,6 @@
 import { h } from '../core/dom';
 import { brl, hojeISO, m3 } from '../core/format';
+import { icon } from '../core/icons';
 import { router } from '../core/router';
 import { store } from '../core/store';
 import { api } from '../services/api';
@@ -206,6 +207,76 @@ export async function PaginaLeitura(): Promise<HTMLElement> {
     ),
   );
 
+  const cardIot = h(
+    'article',
+    { class: 'card iot-card enter', style: '--i: 1;' },
+    h(
+      'div',
+      { class: 'card__header' },
+      h(
+        'div',
+        { style: 'display: flex; align-items: center; gap: var(--space-3);' },
+        icon('sensor'),
+        h('h2', { class: 'card__title' }, 'Coleta automática via sensor IoT'),
+      ),
+      h('span', { class: 'tag tag--marca' }, 'Em breve · Fase futura'),
+    ),
+    h(
+      'p',
+      { style: 'font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-4);' },
+      'Futuramente, o hidrômetro do imóvel será integrado a um módulo IoT (ESP32 + sensor de vazão YF-S201) para capturar e enviar as leituras automaticamente, sem depender de digitação manual.',
+    ),
+    h(
+      'div',
+      { class: 'grid grid--3' },
+      h(
+        'div',
+        { class: 'iot-feature' },
+        h('div', { class: 'alert-item__title' }, 'Envio contínuo'),
+        h(
+          'div',
+          { class: 'alert-item__desc' },
+          'Leituras transmitidas hora a hora diretamente do hidrômetro.',
+        ),
+      ),
+      h(
+        'div',
+        { class: 'iot-feature' },
+        h('div', { class: 'alert-item__title' }, 'Vazão na madrugada'),
+        h(
+          'div',
+          { class: 'alert-item__desc' },
+          'Detecção automática de consumo contínuo entre 00h e 05h.',
+        ),
+      ),
+      h(
+        'div',
+        { class: 'iot-feature' },
+        h('div', { class: 'alert-item__title' }, 'Saúde do sensor'),
+        h(
+          'div',
+          { class: 'alert-item__desc' },
+          'Status de conexão, última sincronização e calibração em tempo real.',
+        ),
+      ),
+    ),
+    h(
+      'div',
+      { class: 'iot-card__footer' },
+      h(
+        'span',
+        { style: 'font-size: var(--text-xs); color: var(--color-text-subtle);' },
+        'Nenhum sensor pareado · Integração em desenvolvimento',
+      ),
+      h(
+        'button',
+        { type: 'button', class: 'btn btn--outline btn--sm', disabled: true },
+        icon('sensor'),
+        'Conectar sensor IoT (em breve)',
+      ),
+    ),
+  );
+
   return h(
     'div',
     { class: 'page' },
@@ -224,5 +295,6 @@ export async function PaginaLeitura(): Promise<HTMLElement> {
       ),
     ),
     h('div', { class: 'grid grid--main-aside' }, form, cardDicas),
+    cardIot,
   );
 }
