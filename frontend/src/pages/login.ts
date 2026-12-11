@@ -1,8 +1,6 @@
 import { AuthLayout } from '../components/AuthLayout';
-import { DecompBar } from '../components/DecompBar';
-import { decompor } from '../core/decomposicao';
 import { h } from '../core/dom';
-import { brl } from '../core/format';
+import { icon } from '../core/icons';
 import { router } from '../core/router';
 import { store } from '../core/store';
 import { api } from '../services/api';
@@ -34,33 +32,40 @@ export function PaginaLogin(): HTMLElement {
     }
   };
 
-  const demoDecomp = decompor({ valorPago: 187, esperado: 165, reajusteTarifa: 8 });
+  const pilares = [
+    {
+      ic: 'tarifa' as const,
+      titulo: 'Separação de tarifa',
+      desc: 'Mostra o que foi reajuste da concessionária e o que foi uso real.',
+    },
+    {
+      ic: 'gota' as const,
+      titulo: 'Detecção precoce de vazamentos',
+      desc: 'Identifica desvios de consumo e vazão na madrugada antes do boleto.',
+    },
+    {
+      ic: 'termometro' as const,
+      titulo: 'Previsão inteligente',
+      desc: 'Estima o consumo esperado conforme temperatura e rotina do imóvel.',
+    },
+  ];
 
   const demoContent = h(
     'div',
-    null,
-    h(
-      'div',
-      {
-        style:
-          'display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-2);',
-      },
+    { class: 'auth__pillars' },
+    ...pilares.map((p) =>
       h(
-        'span',
-        {
-          style:
-            'font-size: var(--text-xs); color: var(--nevoa-400); text-transform: uppercase; letter-spacing: 0.05em;',
-        },
-        'Agosto · Gestão Hídrica',
+        'div',
+        { class: 'auth__pillar' },
+        h('div', { class: 'auth__pillar-icon' }, icon(p.ic)),
+        h(
+          'div',
+          null,
+          h('div', { class: 'auth__pillar-title' }, p.titulo),
+          h('div', { class: 'auth__pillar-desc' }, p.desc),
+        ),
       ),
-      h('span', { class: 'auth__demo-value' }, brl(187)),
     ),
-    DecompBar({
-      decomposicao: demoDecomp,
-      tamanho: 'sm',
-      mostrarLegenda: true,
-      estiloLegenda: 'inline',
-    }),
   );
 
   const formContent = h(
