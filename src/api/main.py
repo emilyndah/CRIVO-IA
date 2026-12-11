@@ -1,10 +1,15 @@
 """API FastAPI do Crivo — predicao de consumo diario e integracao da aplicacao web."""
+import hmac
+import math
 import os
+import secrets
+import string
+import time
 from datetime import date
 from pathlib import Path
-from typing import Optional
+from typing import Any, Dict, Optional
 
-from fastapi import Cookie, FastAPI, HTTPException, Response
+from fastapi import Cookie, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -95,11 +100,65 @@ def prever(pedido: PedidoPrevisao):
     )
 
 
+# ── Regras de Segurança e Sessão ───────────────────────────────────────────
+EMAIL_DEMO_AUTORIZADO = "gestor_exemplo@gmail.com"
+SENHA_DEMO_AUTORIZADA = "1Aunieva"
+MAX_TENTATIVAS_LOGIN = 5
+BLOQUEIO_LOGIN_SEGUNDOS = 30
+SESSAO_TTL_SEGUNDOS = 30 * 60
+_SIMBOLOS_PERMITIDOS = set("!@#$%^&*()_+-=[]{};':\"\\|,.<>/?~`")
+
+SESSOES_ATIVAS: Dict[str, Dict[str, Any]] = {}
+TENTATIVAS_FALHAS: Dict[str, Dict[str, float]] = {}
+
+
+def _chave_cliente(request: Request) -> str:
+    return request.client.host if request.client and request.client.host else "default"
+
+
+def _senha_atende_politica(senha: str) -> bool:
+    if len(senha) < 8 or any(ch.isspace() for ch in senha):
+        return False
+    tem_maiuscula = any("A" <= ch <= "Z" for ch in senha)
+    tem_numero_ou_simbolo = any(
+        ch in string.digits or ch in _SIMBOLOS_PERMITIDOS for ch in senha
+    )
+    return tem_maiuscula and tem_numero_ou_simbolo
+
+
+def _obter_bloqueio_restante(chave: str, agora: Optional[float] = None) -> int:
+    agora_ts = time.time() if agora is None else agora
+    reg = TENTATIVAS_FALHAS.get(chave)
+    if not reg:
+        return 0
+    bloqueado_ate = reg.get("bloqueado_ate", 0.0)
+    if bloqueado_ate > 0.0 and agora_ts >= bloqueado_ate:
+        TENTATIVAS_FALHAS.pop(chave, None)
+        return 0
+    if bloqueado_ate > agora_ts:
+        return max(1, math.ceil(bloqueado_ate - agora_ts))
+    return 0
+
+
+def _registrar_falha_login(chave: str, agora: Optional[float] = None) -> int:
+    agora_ts = time.time() if agora is None else agora
+    reg = TENTATIVAS_FALHAS.get(chave) or {"tentativas": 0, "bloqueado_ate": 0.0}
+    tentativas = int(reg.get("tentativas", 0)) + 1
+    bloqueado_ate = (
+        agora_ts + BLOQUEIO_LOGIN_SEGUNDOS if tentativas >= MAX_TENTATIVAS_LOGIN else 0.0
+    )
+    TENTATIVAS_FALHAS[chave] = {
+        "tentativas": float(tentativas),
+        "bloqueado_ate": bloqueado_ate,
+    }
+    return _obter_bloqueio_restante(chave, agora_ts)
+
+
 # ── Estado em Memória ──────────────────────────────────────────────────────
 USUARIO_ATUAL = {
-    "id": "usr-1",
-    "nome": "Samuel Faleiro",
-    "email": "samuel@crivo.ia",
+    "id": "usr-gestor-demo",
+    "nome": "Gestor Exemplo",
+    "email": EMAIL_DEMO_AUTORIZADO,
     "cargo": "Síndico / Gestor Predial",
 }
 
@@ -154,31 +213,87 @@ LEITURAS = []
 
 # ── Rotas de Autenticação ──────────────────────────────────────────────────
 @app.get("/api/v1/auth/me", response_model=UsuarioResponse)
-def get_me(session_id: Optional[str] = Cookie(default="sess-default")):
-    if not session_id:
+def get_me(session_id: Optional[str] = Cookie(default=None)):
+    if not session_id or session_id not in SESSOES_ATIVAS:
         raise HTTPException(status_code=401, detail="Não autenticado")
-    return USUARIO_ATUAL
+    sessao = SESSOES_ATIVAS[session_id]
+    if sessao["expira_em"] <= time.time():
+        SESSOES_ATIVAS.pop(session_id, None)
+        raise HTTPException(status_code=401, detail="Sessão expirada")
+    return sessao["usuario"]
 
 
 @app.post("/api/v1/auth/login", response_model=UsuarioResponse)
-def login(payload: LoginPayload, response: Response):
-    USUARIO_ATUAL["email"] = payload.email
-    response.set_cookie(key="session_id", value="sess-crivo-ok", httponly=True, samesite="lax")
-    return USUARIO_ATUAL
+def login(payload: LoginPayload, response: Response, request: Request):
+    chave = _chave_cliente(request)
+    restante = _obter_bloqueio_restante(chave)
+    if restante > 0:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Muitas tentativas inválidas. Aguarde {restante}s para tentar novamente.",
+        )
+
+    if not _senha_atende_politica(payload.senha):
+        restante_falha = _registrar_falha_login(chave)
+        if restante_falha > 0:
+            raise HTTPException(
+                status_code=429,
+                detail=f"Muitas tentativas inválidas. Acesso bloqueado por {restante_falha}s.",
+            )
+        raise HTTPException(
+            status_code=400,
+            detail="A senha deve ter no mínimo 8 caracteres, 1 letra maiúscula, 1 número ou símbolo e nenhum espaço.",
+        )
+
+    email_norm = payload.email.strip().lower()
+    email_ok = hmac.compare_digest(
+        email_norm.encode("utf-8"), EMAIL_DEMO_AUTORIZADO.encode("utf-8")
+    )
+    senha_ok = hmac.compare_digest(
+        payload.senha.encode("utf-8"), SENHA_DEMO_AUTORIZADA.encode("utf-8")
+    )
+
+    if not (email_ok and senha_ok):
+        restante_falha = _registrar_falha_login(chave)
+        if restante_falha > 0:
+            raise HTTPException(
+                status_code=429,
+                detail=f"Muitas tentativas inválidas. Acesso bloqueado por {restante_falha}s.",
+            )
+        raise HTTPException(
+            status_code=401,
+            detail="Credenciais inválidas. Somente a conta de gestor autorizada possui acesso nesta demonstração.",
+        )
+
+    TENTATIVAS_FALHAS.pop(chave, None)
+    token = secrets.token_urlsafe(32)
+    usuario = dict(USUARIO_ATUAL)
+    SESSOES_ATIVAS[token] = {
+        "usuario": usuario,
+        "expira_em": time.time() + SESSAO_TTL_SEGUNDOS,
+    }
+    response.set_cookie(
+        key="session_id",
+        value=token,
+        httponly=True,
+        samesite="lax",
+        max_age=SESSAO_TTL_SEGUNDOS,
+    )
+    return usuario
 
 
-@app.post("/api/v1/auth/register", status_code=201, response_model=UsuarioResponse)
+@app.post("/api/v1/auth/register", status_code=403, response_model=UsuarioResponse)
 def register(payload: RegisterPayload, response: Response):
-    USUARIO_ATUAL["nome"] = payload.nome
-    USUARIO_ATUAL["email"] = payload.email
-    PREDIO_ATUAL["nome"] = payload.nomePredio
-    PREDIO_ATUAL["tipo"] = payload.tipoPredio
-    response.set_cookie(key="session_id", value="sess-crivo-ok", httponly=True, samesite="lax")
-    return USUARIO_ATUAL
+    raise HTTPException(
+        status_code=403,
+        detail="Cadastro público desabilitado no ambiente de demonstração. Acesso exclusivo para gestores e síndicos autorizados.",
+    )
 
 
 @app.post("/api/v1/auth/logout")
-def logout(response: Response):
+def logout(response: Response, session_id: Optional[str] = Cookie(default=None)):
+    if session_id:
+        SESSOES_ATIVAS.pop(session_id, None)
     response.delete_cookie("session_id")
     return {"ok": True}
 

@@ -1,3 +1,13 @@
+import {
+  SESSAO_STORAGE_KEY,
+  SESSAO_TTL_MS,
+  avaliarPoliticaSenha,
+  limparFalhasLogin,
+  obterEstadoBloqueio,
+  registrarFalhaLogin,
+  validarEmail,
+  verificarCredencialDemo,
+} from '../core/authSecurity';
 import { decompor, gerarMensagem } from '../core/decomposicao';
 import {
   MOCK_ALERTAS,
@@ -66,12 +76,78 @@ async function requisitarApiReal<T>(caminho: string, init?: RequestInit): Promis
   throw new Error(`Erro ao consultar o servidor (${res.status}).`);
 }
 
-// Estado em memória para persistência da sessão mock durante a navegação
-let sessaoAtual: Usuario | null = MOCK_USUARIO;
+interface SessaoSalva {
+  usuario: Usuario;
+  expiraEm: number;
+}
+
+// Estado em memória e sessionStorage (expira automaticamente após SESSAO_TTL_MS)
+let sessaoAtual: Usuario | null = null;
+let sessaoExpiraEm = 0;
 let predioAtual: Predio = { ...MOCK_PREDIO };
 const unidadesAtuais: Unidade[] = [...MOCK_UNIDADES];
 const alertasAtuais: AlertaCompleto[] = [...MOCK_ALERTAS];
 const leiturasSalvas: NovaLeituraPayload[] = [];
+
+function obterSessaoMockAtiva(): Usuario | null {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      const raw = window.sessionStorage.getItem(SESSAO_STORAGE_KEY);
+      if (!raw) {
+        sessaoAtual = null;
+        sessaoExpiraEm = 0;
+        return null;
+      }
+      const parsed = JSON.parse(raw) as Partial<SessaoSalva>;
+      if (!parsed.usuario || typeof parsed.expiraEm !== 'number' || parsed.expiraEm <= Date.now()) {
+        window.sessionStorage.removeItem(SESSAO_STORAGE_KEY);
+        sessaoAtual = null;
+        sessaoExpiraEm = 0;
+        return null;
+      }
+      sessaoAtual = parsed.usuario;
+      sessaoExpiraEm = parsed.expiraEm;
+      return sessaoAtual;
+    }
+  } catch {
+    // Fallback em memória caso sessionStorage esteja indisponível
+  }
+
+  if (!sessaoAtual || sessaoExpiraEm <= Date.now()) {
+    sessaoAtual = null;
+    sessaoExpiraEm = 0;
+    return null;
+  }
+  return sessaoAtual;
+}
+
+function salvarSessaoMock(usuario: Usuario): void {
+  const expiraEm = Date.now() + SESSAO_TTL_MS;
+  sessaoAtual = usuario;
+  sessaoExpiraEm = expiraEm;
+
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      const payload: SessaoSalva = { usuario, expiraEm };
+      window.sessionStorage.setItem(SESSAO_STORAGE_KEY, JSON.stringify(payload));
+    }
+  } catch {
+    // Ignora indisponibilidade de sessionStorage
+  }
+}
+
+function limparSessaoMock(): void {
+  sessaoAtual = null;
+  sessaoExpiraEm = 0;
+
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      window.sessionStorage.removeItem(SESSAO_STORAGE_KEY);
+    }
+  } catch {
+    // Ignora indisponibilidade de sessionStorage
+  }
+}
 
 /**
  * Cliente de API com alternância transparente entre Mock e FastAPI real.
@@ -81,7 +157,7 @@ export const api = {
   async obterSessao(): Promise<Usuario | null> {
     if (USE_MOCK) {
       await delay(60);
-      return sessaoAtual;
+      return obterSessaoMockAtiva();
     }
     const res = await fetch(`${API_URL}/api/v1/auth/me`, { credentials: 'include' });
     if (!res.ok) return null;
@@ -91,11 +167,33 @@ export const api = {
   async login(payload: LoginPayload): Promise<Usuario> {
     if (USE_MOCK) {
       await delay(180);
-      sessaoAtual = {
-        ...MOCK_USUARIO,
-        email: payload.email,
-      };
-      return sessaoAtual;
+      const bloqueioAtual = obterEstadoBloqueio();
+      if (bloqueioAtual.bloqueado) {
+        throw new Error(
+          `Muitas tentativas inválidas. Aguarde ${bloqueioAtual.segundosRestantes}s para tentar novamente.`,
+        );
+      }
+
+      const senha = payload.senha ?? '';
+      const politicaOk = avaliarPoliticaSenha(senha).valida;
+      const emailOk = validarEmail(payload.email);
+
+      if (!emailOk || !politicaOk || !verificarCredencialDemo(payload.email, senha)) {
+        const novoEstado = registrarFalhaLogin();
+        if (novoEstado.bloqueado) {
+          throw new Error(
+            `Muitas tentativas inválidas. Acesso temporariamente bloqueado por ${novoEstado.segundosRestantes}s.`,
+          );
+        }
+        throw new Error(
+          'Credenciais inválidas. Somente a conta de gestor autorizada possui acesso nesta demonstração.',
+        );
+      }
+
+      limparFalhasLogin();
+      const usuarioAutorizado: Usuario = { ...MOCK_USUARIO };
+      salvarSessaoMock(usuarioAutorizado);
+      return usuarioAutorizado;
     }
     const res = await fetch(`${API_URL}/api/v1/auth/login`, {
       method: 'POST',
@@ -103,30 +201,19 @@ export const api = {
       body: JSON.stringify(payload),
       credentials: 'include',
     });
-    if (!res.ok) throw new Error('Credenciais inválidas');
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { detail?: string } | null;
+      throw new Error(body?.detail || 'Credenciais inválidas');
+    }
     return res.json();
   },
 
   async criarConta(payload: CriarContaPayload): Promise<Usuario> {
     if (USE_MOCK) {
-      await delay(200);
-      sessaoAtual = {
-        id: 'usr-novo',
-        nome: payload.nome,
-        email: payload.email,
-        cargo: 'Gestor Predial',
-      };
-      predioAtual = {
-        id: 'prd-novo',
-        nome: payload.nomePredio,
-        tipo: payload.tipoPredio,
-        cidade: 'Anápolis',
-        estado: 'GO',
-        quantidadeUnidades: 1,
-        tarifaVigenteAgua: 10.0,
-        criadoEm: new Date().toISOString(),
-      };
-      return sessaoAtual;
+      await delay(120);
+      throw new Error(
+        'Cadastro público desabilitado no ambiente de demonstração. Acesso exclusivo para gestores e síndicos autorizados.',
+      );
     }
     const res = await fetch(`${API_URL}/api/v1/auth/register`, {
       method: 'POST',
@@ -134,14 +221,17 @@ export const api = {
       body: JSON.stringify(payload),
       credentials: 'include',
     });
-    if (!res.ok) throw new Error('Erro ao criar conta');
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { detail?: string } | null;
+      throw new Error(body?.detail || 'Cadastro público desabilitado no ambiente de demonstração.');
+    }
     return res.json();
   },
 
   async logout(): Promise<void> {
     if (USE_MOCK) {
       await delay(60);
-      sessaoAtual = null;
+      limparSessaoMock();
       return;
     }
     const res = await fetch(`${API_URL}/api/v1/auth/logout`, {

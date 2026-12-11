@@ -23,7 +23,7 @@ export function PaginaAutores(): HTMLElement {
     const badgesLicenca = h(
       'div',
       { class: 'info-hero__pills' },
-      h('span', { class: 'pill-badge' }, 'v1.0.0'),
+      h('span', { class: 'pill-badge' }, 'v3.3.3'),
       h('span', { class: 'pill-badge' }, icon('escudo'), h('span', null, 'Protegido pela Lei de Software nº 9.609/1998')),
       h('span', { class: 'pill-badge' }, icon('documento'), h('span', null, 'Licença Acadêmica / MIT')),
       h('span', { class: 'pill-badge' }, icon('cadeado'), h('span', null, 'Conformidade LGPD')),
