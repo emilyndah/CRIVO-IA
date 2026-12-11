@@ -22,6 +22,7 @@ import { router } from './core/router';
 import { store } from './core/store';
 import { iniciarTema } from './core/theme';
 import { PaginaAlertas } from './pages/alertas';
+import { PaginaConfiguracoes } from './pages/configuracoes';
 import { PaginaAutores } from './pages/autores';
 import { PaginaCadastro } from './pages/cadastro';
 import { PaginaHistorico } from './pages/historico';
@@ -112,6 +113,7 @@ router
   .on('/app/unidades', () => wrapWithShell('/app/unidades', PaginaUnidades))
   .on('/app/alertas', () => wrapWithShell('/app/alertas', PaginaAlertas))
   .on('/app/historico', () => wrapWithShell('/app/historico', PaginaHistorico))
+  .on('/app/configuracoes', () => wrapWithShell('/app/configuracoes', PaginaConfiguracoes))
   .on('/lgpd', () => (store.usuario ? wrapWithShell('/app/lgpd', PaginaLgpd) : wrapPublicInstitutional(PaginaLgpd())))
   .on('/app/lgpd', () => wrapWithShell('/app/lgpd', PaginaLgpd))
   .on('/autores', () => (store.usuario ? wrapWithShell('/app/autores', PaginaAutores) : wrapPublicInstitutional(PaginaAutores())))

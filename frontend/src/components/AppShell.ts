@@ -1,15 +1,7 @@
-import { h, mount } from '../core/dom';
+import { h } from '../core/dom';
 import { icon } from '../core/icons';
 import { router } from '../core/router';
 import { store } from '../core/store';
-import {
-  ROTULO_TEMA,
-  type Tema,
-  alternarTema,
-  aplicarTema,
-  obterTemaAtual,
-  subscribeTema,
-} from '../core/theme';
 import { api } from '../services/api';
 import { AppFooter } from './AppFooter';
 import { Logo } from './Logo';
@@ -21,7 +13,6 @@ export interface AppShellOptions {
 
 const SIDEBAR_STORAGE_KEY = 'crivo_sidebar_collapsed';
 let unsubscribeShell: (() => void) | null = null;
-let unsubscribeTheme: (() => void) | null = null;
 
 export function AppShell({ activePath, content }: AppShellOptions): HTMLElement {
   let isDrawerOpen = false;
@@ -89,6 +80,7 @@ export function AppShell({ activePath, content }: AppShellOptions): HTMLElement 
     { path: '/app/unidades', label: 'Unidades', ic: 'unidades' as const },
     { path: '/app/alertas', label: 'Alertas', ic: 'alertas' as const, hasAlertBadge: true },
     { path: '/app/historico', label: 'Histórico', ic: 'historico' as const },
+    { path: '/app/configuracoes', label: 'Configurações', ic: 'configuracoes' as const },
   ];
 
   const alertBadge = h(
@@ -144,58 +136,7 @@ export function AppShell({ activePath, content }: AppShellOptions): HTMLElement 
     h('span', { class: 'sidebar__logout-label' }, 'Sair'),
   );
 
-  // ── Seletor de Tema & Acessibilidade ─────────────────
-  const temaOpcoes: { id: Tema; label: string; ic: 'sol' | 'lua' | 'contraste' }[] = [
-    { id: 'claro', label: 'Claro', ic: 'sol' },
-    { id: 'escuro', label: 'Escuro', ic: 'lua' },
-    { id: 'alto-contraste', label: 'Contraste', ic: 'contraste' },
-  ];
-
-  const botoesTema = temaOpcoes.map((op) =>
-    h(
-      'button',
-      {
-        type: 'button',
-        class: 'theme-switcher__btn',
-        'aria-pressed': obterTemaAtual() === op.id ? 'true' : 'false',
-        title: `Ativar tema ${ROTULO_TEMA[op.id]}`,
-        onClick: () => aplicarTema(op.id, true),
-      },
-      icon(op.ic),
-      h('span', null, op.label),
-    ),
-  );
-
-  const themeSwitcher = h(
-    'div',
-    { class: 'theme-switcher', role: 'group', 'aria-label': 'Tema e acessibilidade' },
-    ...botoesTema,
-  );
-
-  const iconePorTema = (t: Tema): 'sol' | 'lua' | 'contraste' =>
-    t === 'claro' ? 'sol' : t === 'escuro' ? 'lua' : 'contraste';
-
-  const btnCicloTema = h(
-    'button',
-    {
-      type: 'button',
-      class: 'theme-switcher__cycle',
-      title: `Tema: ${ROTULO_TEMA[obterTemaAtual()]} (clique para alternar)`,
-      'aria-label': `Tema atual: ${ROTULO_TEMA[obterTemaAtual()]}. Clique para alternar.`,
-      onClick: () => alternarTema(),
-    },
-    icon(iconePorTema(obterTemaAtual())),
-  );
-
-  const footer = h(
-    'div',
-    { class: 'sidebar__footer' },
-    themeSwitcher,
-    btnCicloTema,
-    predioEl,
-    usuarioEl,
-    logoutBtn,
-  );
+  const footer = h('div', { class: 'sidebar__footer' }, predioEl, usuarioEl, logoutBtn);
 
   const sidebar = h('aside', { class: 'sidebar' }, sidebarHead, nav, footer);
 
@@ -224,19 +165,6 @@ export function AppShell({ activePath, content }: AppShellOptions): HTMLElement 
     if (store.usuario?.nome) {
       usuarioEl.textContent = store.usuario.nome;
     }
-  });
-
-  unsubscribeTheme?.();
-  unsubscribeTheme = subscribeTema((tema) => {
-    temaOpcoes.forEach((op, idx) => {
-      botoesTema[idx]?.setAttribute('aria-pressed', tema === op.id ? 'true' : 'false');
-    });
-    mount(btnCicloTema, icon(iconePorTema(tema)));
-    btnCicloTema.setAttribute('title', `Tema: ${ROTULO_TEMA[tema]} (clique para alternar)`);
-    btnCicloTema.setAttribute(
-      'aria-label',
-      `Tema atual: ${ROTULO_TEMA[tema]}. Clique para alternar.`,
-    );
   });
 
   return shell;

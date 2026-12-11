@@ -168,68 +168,6 @@
   background: color-mix(in srgb, var(--ciano) 12%, transparent);
 }
 
-/* ---------- Seletor de Tema na Sidebar ---------- */
-.theme-switcher {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 3px;
-  padding: 3px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, #000000 22%, transparent);
-  border: 1px solid color-mix(in srgb, var(--ciano) 18%, transparent);
-  margin-bottom: var(--space-3);
-}
-
-.theme-switcher__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 0.35rem 0.25rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.7rem;
-  font-weight: var(--weight-medium);
-  color: var(--nevoa-400);
-  white-space: nowrap;
-  transition:
-    background-color var(--duration-fast),
-    color var(--duration-fast);
-}
-
-.theme-switcher__btn .icon {
-  width: 0.9rem;
-  height: 0.9rem;
-}
-
-.theme-switcher__btn:hover {
-  color: var(--branco);
-}
-
-.theme-switcher__btn[aria-pressed='true'] {
-  background: var(--ciano);
-  color: var(--petroleo);
-  font-weight: var(--weight-semibold);
-}
-
-.theme-switcher__cycle {
-  display: none;
-  width: 2.85rem;
-  height: 2.85rem;
-  border-radius: var(--radius-md);
-  align-items: center;
-  justify-content: center;
-  color: var(--nevoa-400);
-  margin-bottom: var(--space-2);
-  transition:
-    background-color var(--duration-fast),
-    color var(--duration-fast);
-}
-
-.theme-switcher__cycle:hover {
-  background: color-mix(in srgb, var(--ciano) 16%, transparent);
-  color: var(--branco);
-}
-
 /* ---------- Sidebar minimizada (Desktop) ---------- */
 @media (min-width: 901px) {
   .shell.is-sidebar-collapsed {
@@ -252,13 +190,8 @@
   .shell.is-sidebar-collapsed .nav__label,
   .shell.is-sidebar-collapsed .sidebar__predio,
   .shell.is-sidebar-collapsed .sidebar__user,
-  .shell.is-sidebar-collapsed .sidebar__logout-label,
-  .shell.is-sidebar-collapsed .theme-switcher {
+  .shell.is-sidebar-collapsed .sidebar__logout-label {
     display: none;
-  }
-
-  .shell.is-sidebar-collapsed .theme-switcher__cycle {
-    display: inline-flex;
   }
 
   .shell.is-sidebar-collapsed .nav {
