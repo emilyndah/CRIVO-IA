@@ -148,3 +148,77 @@
     --duration-slow: 0ms;
   }
 }
+
+/* ---------- Tema Escuro (Petróleo profundo + Ciano + Verde-água) ---------- */
+:root[data-theme='escuro'] {
+  color-scheme: dark;
+
+  --color-bg: #061d29;
+  --color-bg-soft: #092433;
+  --color-surface: #0b2c3d;
+  --color-surface-muted: #0f374c;
+  --color-border: #1b4d66;
+  --color-border-strong: #276382;
+
+  --color-text: #f1f6f8;
+  --color-text-muted: #b4cad5;
+  --color-text-subtle: #89a8b8;
+  --color-text-inverse: #061d29;
+
+  --color-brand: var(--ciano);
+  --color-brand-accent: var(--verde-agua);
+  --color-brand-strong: var(--ciano);
+  --color-brand-soft: color-mix(in srgb, var(--ciano) 16%, #0b2c3d);
+
+  --color-expected: var(--ciano);
+  --color-tariff: #7ba1b5;
+  --color-overuse: #fb923c;
+  --color-overuse-text: #ffedd5;
+  --color-overuse-bg: #3a1c10;
+
+  --color-success: var(--verde-agua);
+  --color-focus: var(--ciano);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 10px -4px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.3), 0 10px 22px -8px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 4px 10px -2px rgba(0, 0, 0, 0.35), 0 16px 32px -8px rgba(0, 0, 0, 0.45);
+  --shadow-brand: 0 8px 22px -6px rgba(0, 187, 215, 0.35);
+}
+
+/* ---------- Tema Alto Contraste (WCAG AAA >= 7:1) ---------- */
+:root[data-theme='alto-contraste'] {
+  color-scheme: dark;
+
+  --color-bg: #000000;
+  --color-bg-soft: #000000;
+  --color-surface: #0a0a0a;
+  --color-surface-muted: #141414;
+  --color-border: #ffffff;
+  --color-border-strong: #00e5ff;
+
+  --color-text: #ffffff;
+  --color-text-muted: #e6f7ff;
+  --color-text-subtle: #d0eaf5;
+  --color-text-inverse: #000000;
+
+  --color-brand: #00e5ff;
+  --color-brand-accent: #00f5d4;
+  --color-brand-strong: #00e5ff;
+  --color-brand-soft: #002b36;
+
+  --color-expected: #00e5ff;
+  --color-tariff: #d0eaf5;
+  --color-overuse: #ff8a50;
+  --color-overuse-text: #ffd166;
+  --color-overuse-bg: #2a1200;
+
+  --color-success: #00f5d4;
+  --color-focus: #ffd166;
+
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-brand: none;
+}

@@ -1,6 +1,7 @@
 import { h, s } from '../core/dom';
 import { AppFooter } from './AppFooter';
 import { Logo } from './Logo';
+import { ThemeToggle } from './ThemeToggle';
 
 export interface AuthLayoutOptions {
   headline: string;
@@ -75,6 +76,7 @@ export function AuthLayout({
   const formWrap = h(
     'div',
     { class: 'auth__form-wrap' },
+    ThemeToggle('auth__theme-btn'),
     h('div', { class: 'auth__form' }, formContent),
   );
 

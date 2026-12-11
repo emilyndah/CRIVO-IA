@@ -9,7 +9,7 @@ import { api } from '../services/api';
 import type { HistoricoItem, ResultadoMes } from '../services/types';
 
 export async function PaginaResultado(): Promise<HTMLElement> {
-  const mesAtual = store.mesAtivo || '2026-08';
+  const mesAtual = store.mesAtivo || '2026-12';
   let dados: ResultadoMes;
   let historico: HistoricoItem[];
 
@@ -60,7 +60,7 @@ export async function PaginaResultado(): Promise<HTMLElement> {
           .slice(0, 4)
           .map((item) => item.mes)
           .reverse()
-      : ['2026-06', '2026-07', '2026-08'];
+      : ['2026-09', '2026-10', '2026-11', '2026-12'];
 
   if (!mesesDisponiveis.includes(dados.mes)) {
     mesesDisponiveis.push(dados.mes);
@@ -129,7 +129,7 @@ export async function PaginaResultado(): Promise<HTMLElement> {
         'span',
         {
           class: 'card__eyebrow',
-          style: 'font-weight: var(--weight-semibold); color: var(--tinta-800);',
+          style: 'font-weight: var(--weight-semibold); color: var(--color-text);',
         },
         `Esperado para o seu perfil: ${brl(dados.esperado)} · ~${m3(volumeEstimado)}`,
       ),
@@ -145,7 +145,7 @@ export async function PaginaResultado(): Promise<HTMLElement> {
         {
           class: 'mono',
           style:
-            'font-size: var(--text-display); font-weight: var(--weight-bold); line-height: 1; letter-spacing: -0.035em; color: var(--tinta-900);',
+            'font-size: var(--text-display); font-weight: var(--weight-bold); line-height: 1; letter-spacing: -0.035em; color: var(--color-text);',
         },
         brl(dados.valorPago),
       ),
@@ -196,7 +196,7 @@ export async function PaginaResultado(): Promise<HTMLElement> {
           'span',
           {
             style: u.destaque
-              ? 'font-weight: var(--weight-semibold); color: var(--tinta-900);'
+              ? 'font-weight: var(--weight-semibold); color: var(--color-text);'
               : '',
           },
           u.nome,

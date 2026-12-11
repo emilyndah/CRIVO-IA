@@ -102,7 +102,7 @@ export async function PaginaUnidades(): Promise<HTMLElement> {
             'div',
             {
               style:
-                'font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--tinta-900);',
+                'font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--color-text);',
             },
             u.nome,
           ),

@@ -15,10 +15,12 @@ import './styles/layout.css';
 import { AppFooter } from './components/AppFooter';
 import { AppShell } from './components/AppShell';
 import { Logo } from './components/Logo';
+import { ThemeToggle } from './components/ThemeToggle';
 import { initToastRegion } from './components/Toast';
 import { h } from './core/dom';
 import { router } from './core/router';
 import { store } from './core/store';
+import { iniciarTema } from './core/theme';
 import { PaginaAlertas } from './pages/alertas';
 import { PaginaAutores } from './pages/autores';
 import { PaginaCadastro } from './pages/cadastro';
@@ -35,7 +37,8 @@ if (!appRoot) {
   throw new Error('Elemento raiz #app não encontrado no documento.');
 }
 
-// Inicializa o contêiner de toasts
+// Inicializa o tema e o contêiner de toasts
+iniciarTema();
 initToastRegion();
 router.setTarget(appRoot);
 
@@ -63,7 +66,8 @@ function wrapPublicInstitutional(page: HTMLElement): HTMLElement {
       Logo({ variant: 'color', height: 32 }),
       h(
         'div',
-        { class: 'public-topbar__actions' },
+        { class: 'public-topbar__actions', style: 'display: flex; align-items: center; gap: var(--space-2);' },
+        ThemeToggle(),
         h(
           'a',
           {

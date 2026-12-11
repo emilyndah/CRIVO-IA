@@ -132,7 +132,7 @@ export async function PaginaAlertas(): Promise<HTMLElement> {
               'div',
               {
                 style:
-                  'margin-top: var(--space-3); font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--tinta-900);',
+                  'margin-top: var(--space-3); font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-text);',
               },
               `Impacto estimado: ${a.impactoEstimado}`,
             )

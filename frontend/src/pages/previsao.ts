@@ -194,7 +194,7 @@ export async function PaginaPrevisao(): Promise<HTMLElement> {
         h(
           'div',
           { class: 'forecast-col__label' },
-          h('strong', { style: 'display: block; color: var(--tinta-900);' }, d.diaCurto),
+          h('strong', { style: 'display: block; color: var(--color-text);' }, d.diaCurto),
           h('span', null, d.diaMes),
         ),
       );
@@ -221,7 +221,7 @@ export async function PaginaPrevisao(): Promise<HTMLElement> {
           { style: 'text-align: right;' },
           h(
             'div',
-            { class: 'mono', style: 'font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--tinta-900);' },
+            { class: 'mono', style: 'font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--color-text);' },
             `${Math.round(totalLitrosSemana).toLocaleString('pt-BR')} L · ${brl(totalReaisSemana, { centavos: true })}`,
           ),
           h(

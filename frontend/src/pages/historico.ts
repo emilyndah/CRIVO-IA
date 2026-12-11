@@ -105,7 +105,7 @@ export async function PaginaHistorico(): Promise<HTMLElement> {
                   {
                     class: 'mono',
                     style:
-                      'font-size: var(--text-2xl); font-weight: var(--weight-bold); color: var(--tinta-900); line-height: 1;',
+                      'font-size: var(--text-2xl); font-weight: var(--weight-bold); color: var(--color-text); line-height: 1;',
                   },
                   brl(item.valorPago),
                 ),

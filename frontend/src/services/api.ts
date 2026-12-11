@@ -179,10 +179,10 @@ export const api = {
   },
 
   // ── Resultado do Mês ───────────────────────────────────
-  async obterResultadoMes(mes = '2026-08'): Promise<ResultadoMes> {
+  async obterResultadoMes(mes = '2026-12'): Promise<ResultadoMes> {
     if (USE_MOCK) {
       await delay(100);
-      if (mes === '2026-08') {
+      if (mes === '2026-12') {
         return MOCK_RESULTADO_AGOSTO;
       }
       // Sintetiza o diagnóstico a partir do histórico mensal
@@ -255,7 +255,7 @@ export const api = {
       }
 
       // Atualiza o painel do mês corrente quando a leitura é do mês ativo ou data mais recente
-      if (mesLeitura === '2026-08' || !MOCK_HISTORICO.some((h) => h.mes === mesLeitura)) {
+      if (mesLeitura === '2026-12' || !MOCK_HISTORICO.some((h) => h.mes === mesLeitura)) {
         MOCK_RESULTADO_AGOSTO.valorPago = payload.valorPago;
         const d = decompor({
           valorPago: payload.valorPago,

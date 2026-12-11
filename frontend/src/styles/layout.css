@@ -168,8 +168,74 @@
   background: color-mix(in srgb, var(--ciano) 12%, transparent);
 }
 
+/* ---------- Seletor de Tema na Sidebar ---------- */
+.theme-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, #000000 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ciano) 18%, transparent);
+  margin-bottom: var(--space-3);
+}
+
+.theme-switcher__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0.35rem 0.25rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.7rem;
+  font-weight: var(--weight-medium);
+  color: var(--nevoa-400);
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
+}
+
+.theme-switcher__btn .icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.theme-switcher__btn:hover {
+  color: var(--branco);
+}
+
+.theme-switcher__btn[aria-pressed='true'] {
+  background: var(--ciano);
+  color: var(--petroleo);
+  font-weight: var(--weight-semibold);
+}
+
+.theme-switcher__cycle {
+  display: none;
+  width: 2.85rem;
+  height: 2.85rem;
+  border-radius: var(--radius-md);
+  align-items: center;
+  justify-content: center;
+  color: var(--nevoa-400);
+  margin-bottom: var(--space-2);
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
+}
+
+.theme-switcher__cycle:hover {
+  background: color-mix(in srgb, var(--ciano) 16%, transparent);
+  color: var(--branco);
+}
+
 /* ---------- Sidebar minimizada (Desktop) ---------- */
 @media (min-width: 901px) {
+  .shell.is-sidebar-collapsed {
+    --content-max: min(98rem, 100%);
+  }
+
   .shell.is-sidebar-collapsed .sidebar {
     width: var(--sidebar-width-collapsed);
     padding-inline: var(--space-2);
@@ -186,8 +252,13 @@
   .shell.is-sidebar-collapsed .nav__label,
   .shell.is-sidebar-collapsed .sidebar__predio,
   .shell.is-sidebar-collapsed .sidebar__user,
-  .shell.is-sidebar-collapsed .sidebar__logout-label {
+  .shell.is-sidebar-collapsed .sidebar__logout-label,
+  .shell.is-sidebar-collapsed .theme-switcher {
     display: none;
+  }
+
+  .shell.is-sidebar-collapsed .theme-switcher__cycle {
+    display: inline-flex;
   }
 
   .shell.is-sidebar-collapsed .nav {
@@ -220,7 +291,8 @@
   .shell.is-sidebar-collapsed .sidebar__footer {
     width: 100%;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
     padding-inline: 0;
   }
 
@@ -229,6 +301,38 @@
     height: 2.85rem;
     padding: 0;
     justify-content: center;
+  }
+
+  /* Expansão de gráficos, tabelas e barras quando a sidebar está minimizada */
+  .shell.is-sidebar-collapsed .forecast-chart {
+    height: 16rem;
+    gap: var(--space-4);
+  }
+
+  .shell.is-sidebar-collapsed .forecast-col__track {
+    max-width: 4.75rem;
+  }
+
+  .shell.is-sidebar-collapsed .forecast-col__val {
+    font-size: var(--text-sm);
+  }
+
+  .shell.is-sidebar-collapsed .decomp {
+    --decomp-h: 36px;
+  }
+
+  .shell.is-sidebar-collapsed .unit-bench__track {
+    height: 10px;
+  }
+
+  .shell.is-sidebar-collapsed .row,
+  .shell.is-sidebar-collapsed .legend__row {
+    font-size: var(--text-md);
+    padding-block: 0.85rem;
+  }
+
+  .shell.is-sidebar-collapsed .summary-strip__value {
+    font-size: var(--text-2xl);
   }
 }
 
@@ -262,6 +366,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  transition: max-width var(--duration-base) var(--ease-out);
 }
 
 .page-header {
@@ -280,7 +385,7 @@
   font-weight: var(--weight-bold);
   letter-spacing: -0.025em;
   line-height: 1.15;
-  color: var(--tinta-900);
+  color: var(--color-text);
 }
 
 .page-header__subtitle {
@@ -352,7 +457,7 @@
 }
 
 .public-topbar {
-  background: var(--branco);
+  background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   padding: var(--space-3) var(--space-6);
   position: sticky;
@@ -525,9 +630,16 @@
 }
 
 .auth__form-wrap {
+  position: relative;
   display: grid;
   place-items: center;
   padding: var(--space-10) var(--space-6);
+}
+
+.auth__theme-btn {
+  position: absolute;
+  top: var(--space-5);
+  right: var(--space-6);
 }
 
 .auth__form {
