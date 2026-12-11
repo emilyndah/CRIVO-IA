@@ -278,12 +278,14 @@ A comunicação entre a interface de usuário e a camada de inteligência é est
 📄 **[Visualizar Contrato Completo da API (docs/API_CONTRACT.md)](docs/API_CONTRACT.md)**
 
 Principais endpoints mapeados:
-- `POST /api/v1/auth/login` — Autenticação do gestor condominial (Bearer Token)
-- `GET /api/v1/dashboard/resultado` — Indicadores consolidados, decomposição da conta e diagnóstico em linguagem natural
-- `POST /api/v1/leituras` — Registro de nova leitura manual ou assistida por imagem
+- `GET /api/v1/health` — Status da API e disponibilidade do modelo treinado
+- `POST /api/v1/previsao` — Previsão diária supervisionada por data e temperatura
+- `POST /api/v1/auth/login` — Autenticação do gestor condominial (Cookie HTTP-only)
+- `GET /api/v1/resultado/{mes}` — Indicadores consolidados, decomposição da conta e diagnóstico em linguagem natural
+- `POST /api/v1/leituras` — Registro de nova leitura manual
 - `GET /api/v1/unidades` — Listagem analítica de unidades e status de risco
 - `GET /api/v1/alertas` — Central de anomalias ativas (vazamentos e tarifas)
-- `POST /api/v1/alertas/{id}/reconhecer` — Confirmação de tratativa de anomalia pelo gestor
+- `PATCH /api/v1/alertas/{id}/lido` — Confirmação de tratativa de anomalia pelo gestor
 
 ---
 

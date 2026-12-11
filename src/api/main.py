@@ -1,10 +1,9 @@
 """API FastAPI do Crivo — predicao de consumo diario e integracao da aplicacao web."""
 import os
 from datetime import date
+from pathlib import Path
 from typing import Optional
 
-import joblib
-import pandas as pd
 from fastapi import Cookie, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -23,8 +22,9 @@ from src.api.schemas.modelos import (
     UnidadeResponse,
     UsuarioResponse,
 )
-from src.models.treino import ARQUIVO_MODELO
-from src.services.alertas import calcular_sigma
+
+RAIZ = Path(__file__).resolve().parents[2]
+ARQUIVO_MODELO = RAIZ / "models_saved" / "modelo_consumo.joblib"
 
 
 class PedidoPrevisao(BaseModel):
@@ -61,6 +61,8 @@ app.add_middleware(
 def carregar_modelo():
     if not ARQUIVO_MODELO.exists():
         raise HTTPException(status_code=503, detail="Modelo ainda nao foi treinado")
+    import joblib
+
     return joblib.load(ARQUIVO_MODELO)
 
 
@@ -78,6 +80,8 @@ def prever(pedido: PedidoPrevisao):
         "fim_de_semana": [1 if fim_de_semana else 0],
         "temperatura_c": [pedido.temperatura_c],
     }
+
+    import pandas as pd
 
     quadro = pd.DataFrame(entrada)
     previsto = float(pacote["modelo"].predict(quadro[pacote["features"]])[0])
@@ -291,6 +295,9 @@ def obter_historico():
 @app.get("/api/v1/ml/predicao")
 def predizer_consumo_diario(fim_de_semana: int = 0, temperatura_c: float = 26.0, consumo_real_litros: Optional[float] = None):
     """Executa o modelo treinado scikit-learn (modelo_consumo.joblib) para estimar o consumo esperado."""
+    import pandas as pd
+    from src.services.alertas import calcular_sigma
+
     pacote = carregar_modelo()
     df_entrada = pd.DataFrame([{"fim_de_semana": fim_de_semana, "temperatura_c": temperatura_c}])
     previsto = float(pacote["modelo"].predict(df_entrada[pacote["features"]])[0])

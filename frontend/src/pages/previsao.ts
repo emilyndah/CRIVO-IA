@@ -5,8 +5,6 @@ import { store } from '../core/store';
 import { api } from '../services/api';
 import type { RespostaPrevisao } from '../services/types';
 
-const TARIFA_RS_M3 = 10.0;
-
 const DIAS_SEMANA = [
   'domingo',
   'segunda-feira',
@@ -27,6 +25,7 @@ function formatarDataComDia(iso: string): { dataBr: string; diaSemana: string } 
 }
 
 export async function PaginaPrevisao(): Promise<HTMLElement> {
+  const tarifa = store.predio?.tarifaVigenteAgua ?? 10.0;
   const badgeStatus = h('span', { class: 'tag' }, 'Verificando API...');
 
   // Consulta o /health em segundo plano sem bloquear o carregamento da página
@@ -56,7 +55,7 @@ export async function PaginaPrevisao(): Promise<HTMLElement> {
     const tipoDia = resp.fim_de_semana ? 'fim de semana' : 'dia útil';
     const tempFmt = fmtNumero.format(resp.temperatura_c);
     const litrosFmt = Math.round(resp.consumo_previsto_litros).toLocaleString('pt-BR');
-    const custoReais = (resp.consumo_previsto_litros / 1000) * TARIFA_RS_M3;
+    const custoReais = (resp.consumo_previsto_litros / 1000) * tarifa;
     const valorFmt = brl(custoReais, { centavos: true });
     const volumeM3Fmt = fmtNumero.format(resp.consumo_previsto_litros / 1000);
 
@@ -90,7 +89,7 @@ export async function PaginaPrevisao(): Promise<HTMLElement> {
         h(
           'div',
           { class: 'row' },
-          h('span', { class: 'row__main' }, 'Custo estimado (tarifa R$ 10,00/m³)'),
+          h('span', { class: 'row__main' }, `Custo estimado (tarifa ${brl(tarifa, { centavos: true })}/m³)`),
           h('span', { class: 'row__value mono' }, valorFmt),
         ),
         h(

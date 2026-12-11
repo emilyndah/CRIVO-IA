@@ -11,7 +11,7 @@ Este documento especifica formalmente todos os endpoints REST que o backend **Fa
 - **Prefixo dos endpoints:** `/api/v1`
 - **Formato de payload:** `application/json; charset=utf-8`
 - **Autenticação:** Cookie HTTP-only com token de sessão seguro (`session_id` ou `access_token`), com `SameSite=Lax` e `Secure` em produção.
-- **CORS:** Permitir origem do frontend (`http://localhost:5173` em dev) com `credentials=True`.
+- **CORS:** Permitir origens configuradas na variável de ambiente `CORS_ORIGINS` (separadas por vírgula), com fallback para `http://localhost:5173` e `http://127.0.0.1:5173` em desenvolvimento, sempre com `credentials=True`.
 
 ---
 
@@ -197,3 +197,70 @@ Marca o alerta como verificado ou resolvido.
 
 ### `GET /api/v1/historico`
 Retorna a série temporal dos meses anteriores com as decomposições históricas.
+
+---
+
+## 8. Saúde da API e Previsão Supervisionada (IA)
+
+### `GET /api/v1/health`
+Verifica se a API está operacional e se o artefato treinado (`models_saved/modelo_consumo.joblib`) está disponível em disco.
+
+**Resposta (200 OK):**
+```json
+{
+  "status": "ok",
+  "modelo_disponivel": true
+}
+```
+
+---
+
+### `POST /api/v1/previsao`
+Executa o modelo de Machine Learning (`LinearRegression`) para estimar o consumo diário esperado a partir da data e da temperatura prevista.
+
+**Requisição:**
+```json
+{
+  "data": "2026-12-12",
+  "temperatura_c": 28.5
+}
+```
+> Validação: `temperatura_c` deve estar entre `-10` e `60`. O campo `fim_de_semana` é inferido automaticamente a partir de `data`.
+
+**Resposta (200 OK):**
+```json
+{
+  "data": "2026-12-12",
+  "temperatura_c": 28.5,
+  "fim_de_semana": true,
+  "consumo_previsto_litros": 2367.3
+}
+```
+**Respostas de Erro:**
+- `422 Unprocessable Entity`: Campo inválido ou temperatura fora do intervalo permitido (`-10` a `60`).
+- `503 Service Unavailable`: Modelo ainda não foi treinado/encontrado.
+
+---
+
+### `GET /api/v1/ml/predicao`
+Endpoint analítico que retorna a previsão diária junto com o limiar estatístico de anomalia (`previsto + 2σ`).
+
+**Parâmetros de Query:**
+- `fim_de_semana` (`int`, padrão `0`): `0` (dia útil) ou `1` (fim de semana)
+- `temperatura_c` (`float`, padrão `26.0`): temperatura média diária em °C
+- `consumo_real_litros` (`float`, opcional): consumo real observado para verificação de anomalia
+
+**Resposta (200 OK):**
+```json
+{
+  "features": {
+    "fim_de_semana": 0,
+    "temperatura_c": 28.0
+  },
+  "consumo_esperado_litros": 9670.57,
+  "limite_superior_2sigma_litros": 10799.18,
+  "sigma_litros": 564.31,
+  "consumo_real_litros": 20000.0,
+  "anomalia_detectada": true
+}
+```
