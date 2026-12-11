@@ -1460,3 +1460,76 @@
   padding-top: var(--space-4);
   border-top: 1px dashed var(--color-border);
 }
+
+/* ---------- Gráfico de Projeção 7 Dias (Previsão) ---------- */
+.forecast-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+  height: 12.5rem;
+  padding-top: var(--space-3);
+}
+
+.forecast-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  height: 100%;
+}
+
+.forecast-col__val {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: var(--weight-semibold);
+  color: var(--tinta-900);
+  white-space: nowrap;
+}
+
+.forecast-col__track {
+  width: 100%;
+  max-width: 3.25rem;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.forecast-col__bar {
+  width: 100%;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--petroleo);
+  transition: height var(--duration-base) var(--ease-out);
+}
+
+.forecast-col--weekend .forecast-col__bar {
+  background: var(--verde-agua);
+}
+
+.forecast-col--selected .forecast-col__bar {
+  box-shadow: inset 0 4px 0 var(--ciano);
+}
+
+.forecast-col__label {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  line-height: 1.25;
+}
+
+@media (max-width: 640px) {
+  .forecast-chart {
+    gap: var(--space-1);
+    height: 10.5rem;
+  }
+
+  .forecast-col__val,
+  .forecast-col__label {
+    font-size: 0.68rem;
+  }
+}
