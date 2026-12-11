@@ -1,35 +1,67 @@
+import {
+  EMAIL_DEMO_AUTORIZADO,
+  LGPD_VERSAO_ATUAL,
+  type EstadoConsentimentoLgpd,
+  lerConsentimentoLgpd,
+  registrarConsentimentoLgpd,
+  revogarConsentimentoLgpd,
+} from '../core/authSecurity';
 import { h } from '../core/dom';
 import { icon } from '../core/icons';
+import { router } from '../core/router';
 import { store } from '../core/store';
+import { obterTemaAtual } from '../core/theme';
+import { api } from '../services/api';
 
 type AbaLgpd = 'privacidade' | 'faq' | 'politicas';
 
-const LGPD_STORAGE_KEY = 'crivo_lgpd_consent';
-
-interface EstadoConsentimento {
-  aceito: boolean;
-  atualizadoEm?: string;
-}
-
-function lerConsentimento(): EstadoConsentimento {
-  try {
-    const raw = localStorage.getItem(LGPD_STORAGE_KEY);
-    if (!raw) return { aceito: true };
-    const parsed = JSON.parse(raw) as Partial<EstadoConsentimento>;
-    return {
-      aceito: parsed.aceito ?? true,
-      atualizadoEm: parsed.atualizadoEm,
-    };
-  } catch {
-    return { aceito: true };
-  }
-}
-
 export function PaginaLgpd(): HTMLElement {
   let abaAtiva: AbaLgpd = 'privacidade';
-  let estadoConsentimento = lerConsentimento();
+  let estadoConsentimento: EstadoConsentimentoLgpd = lerConsentimentoLgpd();
 
   const container = h('div', { class: 'page-container page-institutional' });
+
+  const exportarDadosTitular = () => {
+    const pacote = {
+      geradoEm: new Date().toISOString(),
+      versaoPoliticaLgpd: LGPD_VERSAO_ATUAL,
+      consentimento: lerConsentimentoLgpd(),
+      preferenciasNavegador: {
+        tema: obterTemaAtual(),
+      },
+      usuarioSessao: store.usuario
+        ? {
+            id: store.usuario.id,
+            nome: store.usuario.nome,
+            email: store.usuario.email,
+            cargo: store.usuario.cargo,
+          }
+        : null,
+      imovelMonitorado: store.predio
+        ? {
+            id: store.predio.id,
+            nome: store.predio.nome,
+            tipo: store.predio.tipo,
+            cidade: store.predio.cidade,
+            estado: store.predio.estado,
+            quantidadeUnidades: store.predio.quantidadeUnidades,
+            tarifaVigenteAgua: store.predio.tarifaVigenteAgua,
+          }
+        : null,
+    };
+
+    const blob = new Blob([JSON.stringify(pacote, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'crivo-dados-lgpd.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+
+    store.addToast('Arquivo crivo-dados-lgpd.json exportado com sucesso.', 'sucesso');
+  };
 
   // ── Renderização das Abas ─────────────────────────────────
   const renderizar = () => {
@@ -49,7 +81,7 @@ export function PaginaLgpd(): HTMLElement {
       h(
         'p',
         { class: 'info-hero__subtitle' },
-        'FAQ, políticas públicas e privacidade LGPD reunidos em um único lugar.',
+        'FAQ, segurança da informação e privacidade LGPD reunidos em um único lugar.',
       ),
     );
 
@@ -77,7 +109,7 @@ export function PaginaLgpd(): HTMLElement {
         },
       },
       icon('documento'),
-      h('span', null, 'Políticas Públicas e Diretrizes'),
+      h('span', null, 'Políticas e Diretrizes'),
     );
 
     const btnPrivacidade = h(
@@ -116,18 +148,21 @@ export function PaginaLgpd(): HTMLElement {
 
   // ── Conteúdo: Privacidade e LGPD ──────────────────────────
   const criarAbaPrivacidade = (): HTMLElement => {
-    // Banner de consentimento
     const bannerTitulo = h(
       'div',
       { class: 'consent-banner__header' },
-      icon('alertas'),
-      h('h2', { class: 'consent-banner__title' }, 'Atualização de Consentimento em Destaque'),
+      icon('escudo'),
+      h(
+        'h2',
+        { class: 'consent-banner__title' },
+        `Gestão de Consentimento e Transparência (v${LGPD_VERSAO_ATUAL})`,
+      ),
     );
 
     const bannerDesc = h(
       'p',
       { class: 'consent-banner__desc' },
-      'A versão atual do termo LGPD reforça trilhas de auditoria, retenção e direitos do titular. Revise os pontos abaixo e mantenha seu consentimento atualizado.',
+      'Em conformidade com os arts. 7º, 8º e 9º da LGPD, o registro de consentimento nunca é presumido automaticamente. Revise os termos abaixo e gerencie sua autorização a qualquer momento.',
     );
 
     const bulletList = h(
@@ -136,23 +171,78 @@ export function PaginaLgpd(): HTMLElement {
       h(
         'li',
         null,
-        'Novos detalhes sobre dados técnicos de hidrômetros e telemetria utilizados para segurança e rastreabilidade.',
+        'Acesso autenticado restrito exclusivamente a gestores prediais e síndicos responsáveis pelo imóvel.',
       ),
       h(
         'li',
         null,
-        'Especificação de prazo de anonimização após encerramento do vínculo contratual do condomínio.',
+        'Minimização de dados: sem coleta de CPF, RG, telefone, dados bancários ou dados pessoais sensíveis de moradores.',
       ),
       h(
         'li',
         null,
-        'Canal do encarregado de dados (DPO) destacado para solicitações e exercício de direitos formais.',
+        'Direito expresso de portabilidade (exportação em JSON) e revogação imediata com limpeza de sessão e dados locais.',
       ),
     );
 
-    const textoStatus = estadoConsentimento.atualizadoEm
-      ? `Consentimento ativo registrado em ${estadoConsentimento.atualizadoEm}.`
-      : 'Consentimento ativo registrado para este usuário.';
+    const textoStatus = estadoConsentimento.aceito
+      ? `Consentimento ativo (v${estadoConsentimento.versao ?? LGPD_VERSAO_ATUAL})${
+          estadoConsentimento.atualizadoEm ? ` em ${estadoConsentimento.atualizadoEm}` : ''
+        }.`
+      : 'Consentimento ainda não registrado neste navegador.';
+
+    const botoesConsentimento: HTMLElement[] = [
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn btn--outline btn--sm',
+          onClick: () => {
+            estadoConsentimento = registrarConsentimentoLgpd();
+            store.addToast(
+              'Consentimento aos termos da LGPD registrado com sucesso!',
+              'sucesso',
+            );
+            renderizar();
+          },
+        },
+        estadoConsentimento.aceito ? 'Revalidar Consentimento' : 'Registrar Consentimento',
+      ),
+    ];
+
+    if (estadoConsentimento.aceito) {
+      botoesConsentimento.push(
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn btn--danger btn--sm',
+            onClick: async () => {
+              const estavaLogado = Boolean(store.usuario);
+              estadoConsentimento = revogarConsentimentoLgpd();
+              if (estavaLogado) {
+                try {
+                  await api.logout();
+                } catch {
+                  // Garante limpeza de sessão local mesmo se backend estiver indisponível
+                }
+                store.usuario = null;
+                store.notify();
+                store.addToast(
+                  'Consentimento revogado, dados locais limpos e sessão encerrada.',
+                  'info',
+                );
+                router.navigate('/entrar');
+                return;
+              }
+              store.addToast('Consentimento revogado e registros locais opcionais removidos.', 'info');
+              renderizar();
+            },
+          },
+          'Revogar Consentimento',
+        ),
+      );
+    }
 
     const statusConsentimento = h(
       'div',
@@ -165,31 +255,12 @@ export function PaginaLgpd(): HTMLElement {
             : 'status-pill status-pill--warn',
         },
         icon(estadoConsentimento.aceito ? 'ok' : 'alertas'),
-        h(
-          'span',
-          null,
-          estadoConsentimento.aceito ? textoStatus : 'Consentimento pendente de confirmação.',
-        ),
+        h('span', null, textoStatus),
       ),
       h(
-        'button',
-        {
-          class: 'btn btn--outline btn--sm',
-          onClick: () => {
-            const atualizadoEm = new Date().toLocaleString('pt-BR', {
-              dateStyle: 'short',
-              timeStyle: 'short',
-            });
-            estadoConsentimento = { aceito: true, atualizadoEm };
-            localStorage.setItem(LGPD_STORAGE_KEY, JSON.stringify(estadoConsentimento));
-            store.addToast(
-              'Consentimento e aceite aos termos da LGPD atualizados com sucesso!',
-              'sucesso',
-            );
-            renderizar();
-          },
-        },
-        'Revalidar Consentimento',
+        'div',
+        { style: 'display: flex; flex-wrap: wrap; gap: var(--space-2);' },
+        ...botoesConsentimento,
       ),
     );
 
@@ -206,44 +277,50 @@ export function PaginaLgpd(): HTMLElement {
     const cardEscopo = h(
       'article',
       { class: 'info-card' },
-      h('h3', { class: 'info-card__title' }, 'Escopo e Compromisso'),
+      h('h3', { class: 'info-card__title' }, 'Escopo e Acesso Restrito'),
       h(
         'p',
         { class: 'info-card__text' },
-        'Esta política se aplica a todos os usuários da plataforma Crivo (administradores, síndicos, condôminos e prestadores técnicos). O Crivo adota princípios de finalidade, necessidade, transparência, segurança e prevenção previstos na Lei Federal nº 13.709/2018 (LGPD).',
+        'Esta política se aplica ao acesso autenticado na plataforma Crivo, destinado exclusivamente a gestores prediais e síndicos autorizados (condôminos e moradores não possuem login individual neste painel). O tratamento segue os princípios de finalidade, adequação, necessidade, transparência, segurança e prevenção previstos na Lei Federal nº 13.709/2018 (LGPD).',
       ),
     );
 
     const cardDados = h(
       'article',
       { class: 'info-card' },
-      h('h3', { class: 'info-card__title' }, 'Dados Coletados'),
+      h('h3', { class: 'info-card__title' }, 'Dados Coletados e Minimização'),
       h(
         'ul',
         { class: 'info-card__list' },
         h(
           'li',
           null,
-          h('strong', null, 'Identificação e contato: '),
-          'nome, usuário, e-mail e perfil de acesso institucional.',
+          h('strong', null, 'Identificação do gestor autorizado: '),
+          'nome institucional, cargo e e-mail profissional do síndico ou gestor predial.',
         ),
         h(
           'li',
           null,
           h('strong', null, 'Dados de consumo hídrico: '),
-          'leituras de hidrômetro em m³, timestamps, vazão horária e histórico de medições.',
+          'leituras de hidrômetro em m³, datas de medição e histórico coletivo/técnico das unidades.',
         ),
         h(
           'li',
           null,
-          h('strong', null, 'Dados operacionais e auditoria: '),
-          'logs de autenticação, fotografias anexadas de medidores e eventos de resolução de alertas.',
+          h('strong', null, 'Ausência de dados sensíveis (Art. 5º, II e Art. 6º, III): '),
+          'o sistema não solicita CPF, RG, telefone, dados bancários ou dados pessoais sensíveis de moradores.',
         ),
         h(
           'li',
           null,
-          h('strong', null, 'Metadados condominiais: '),
-          'identificação de bloco, unidade e parâmetros das bandas tarifárias locais.',
+          h('strong', null, 'Armazenamento local estritamente necessário: '),
+          'sessão autenticada em sessionStorage (expira em 30 min ou ao fechar a aba) e preferências de acessibilidade/consentimento em localStorage, sem rastreadores publicitários nem fontes externas.',
+        ),
+        h(
+          'li',
+          null,
+          h('strong', null, 'Ambiente de demonstração: '),
+          `utiliza exclusivamente a credencial autorizada (${EMAIL_DEMO_AUTORIZADO}) e série histórica sintética.`,
         ),
       ),
     );
@@ -258,7 +335,7 @@ export function PaginaLgpd(): HTMLElement {
         h(
           'li',
           null,
-          'Autenticação, controle de acesso e gestão segura de sessões do gestor condominial.',
+          'Autenticação segura, proteção contra força bruta e controle de sessão do gestor condominial.',
         ),
         h(
           'li',
@@ -273,12 +350,7 @@ export function PaginaLgpd(): HTMLElement {
         h(
           'li',
           null,
-          'Rastreabilidade, prevenção a desperdícios hídricos e suporte a auditorias financeiras condominiais.',
-        ),
-        h(
-          'li',
-          null,
-          'Atendimento a obrigações regulatórias, sanitárias e padrões de governança institucional.',
+          'Rastreabilidade, prevenção a desperdícios hídricos e suporte à prestação de contas condominial.',
         ),
       ),
     );
@@ -294,7 +366,7 @@ export function PaginaLgpd(): HTMLElement {
           'li',
           null,
           h('strong', null, 'Art. 7º, I: '),
-          'consentimento livre e esclarecido do titular.',
+          'consentimento livre, informado e inequívoco do gestor titular antes do acesso.',
         ),
         h(
           'li',
@@ -305,14 +377,14 @@ export function PaginaLgpd(): HTMLElement {
         h(
           'li',
           null,
-          h('strong', null, 'Art. 7º, III e V: '),
-          'execução de contrato de monitoria e procedimentos condominiais.',
+          h('strong', null, 'Art. 7º, V: '),
+          'execução de procedimentos preliminares ou contrato de monitoria predial.',
         ),
         h(
           'li',
           null,
           h('strong', null, 'Art. 7º, IX: '),
-          'legítimo interesse do condomínio na redução de desperdício coletivo e proteção ao patrimônio.',
+          'legítimo interesse do condomínio na detecção de vazamentos coletivos e economia de água.',
         ),
       ),
     );
@@ -347,7 +419,7 @@ export function PaginaLgpd(): HTMLElement {
         h(
           'li',
           null,
-          'Confirmação da existência de tratamento e acesso irrestrito aos relatórios de medição do seu condomínio.',
+          'Confirmação da existência de tratamento e acesso irrestrito aos relatórios do seu imóvel.',
         ),
         h(
           'li',
@@ -357,14 +429,28 @@ export function PaginaLgpd(): HTMLElement {
         h(
           'li',
           null,
-          'Anonimização de registros históricos agregados ou eliminação de fotos após encerramento do contrato.',
+          'Eliminação de dados tratados com consentimento ou anonimização após encerramento do contrato.',
         ),
         h(
           'li',
           null,
-          'Portabilidade das séries temporais de consumo em padrão aberto (CSV / JSON).',
+          'Portabilidade dos seus dados de sessão, preferências e consentimento em formato aberto (JSON).',
         ),
-        h('li', null, 'Revogação do consentimento nos termos da legislação aplicável.'),
+        h('li', null, 'Revogação expressa do consentimento diretamente pelo painel acima.'),
+      ),
+      h(
+        'div',
+        { style: 'margin-top: var(--space-4);' },
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn btn--outline btn--sm',
+            onClick: exportarDadosTitular,
+          },
+          icon('documento'),
+          h('span', null, 'Exportar meus dados (JSON)'),
+        ),
       ),
     );
 
@@ -415,24 +501,24 @@ export function PaginaLgpd(): HTMLElement {
   const criarAbaFaq = (): HTMLElement => {
     const faqs = [
       {
+        q: 'Por que o acesso ao sistema é exclusivo para gestores e síndicos?',
+        a: `Para cumprir o princípio de necessidade e minimização da LGPD (Art. 6º, III), apenas a administração predial possui login autenticado. No ambiente atual de demonstração, somente a credencial autorizada (${EMAIL_DEMO_AUTORIZADO}) está habilitada.`,
+      },
+      {
+        q: 'O que o Crivo armazena no meu navegador?',
+        a: 'Apenas dados estritamente necessários ao funcionamento: token/registro temporário da sessão em sessionStorage (com expiração automática em 30 minutos ou ao sair), seu registro de aceite LGPD, preferências visuais (tema/sidebar) e histórico local de simulações, sem cookies publicitários nem chamadas de fontes de terceiros.',
+      },
+      {
         q: 'O Crivo monitora hábitos privados dos moradores nos apartamentos?',
-        a: 'Não. O monitoramento do Crivo atua estritamente sobre a telemetria do hidrômetro (volume acumulado em m³ e vazão agregada). O objetivo único é identificar anomalias mecânicas e hidráulicas — como torneiras pingando, vazamentos em caixas acopladas ou picos anômalos de consumo —, sem qualquer inferência sobre a vida íntima dos moradores.',
+        a: 'Não. O monitoramento do Crivo atua estritamente sobre a telemetria do hidrômetro (volume acumulado em m³ e vazão agregada). O objetivo único é identificar anomalias mecânicas e hidráulicas — como vazamentos contínuos ou picos de consumo — sem qualquer perfilamento de rotina individual dos moradores.',
       },
       {
-        q: 'Por que o sistema solicita fotos do hidrômetro?',
-        a: 'O envio de fotografias durante o lançamento manual de leitura é uma salvaguarda de auditoria contábil. Ele permite que o gestor ou síndico valide visualmente os dígitos contra eventuais erros de digitação e comprove o número exato apurado perante a assembleia condominial.',
+        q: 'Os dados de consumo são compartilhados com concessionárias ou terceiros?',
+        a: 'Não. Os dados pertencem ao condomínio ou instituição responsável. O Crivo não comercializa nem compartilha registros de medição com concessionárias de saneamento, birôs de crédito ou terceiros.',
       },
       {
-        q: 'Os dados de consumo são compartilhados com as concessionárias de saneamento?',
-        a: 'Não. Os dados pertencem integralmente ao condomínio contratante e aos respectivos condôminos. O Crivo não comercializa, não monetiza e não compartilha dados de telemetria com concessionárias nem com birôs de crédito ou terceiros.',
-      },
-      {
-        q: 'Por quanto tempo as leituras e fotografias ficam armazenadas?',
-        a: 'As medições horárias e diárias são mantidas durante a vigência do contrato para composição do histórico analítico e sazonalidade dos modelos preditivos. Fotos enviadas são mantidas por 12 meses para fins de auditoria e, em seguida, purgadas automaticamente.',
-      },
-      {
-        q: 'Como posso solicitar a retificação ou exclusão de meus dados?',
-        a: 'O titular ou o síndico representante pode requerer a retificação de medições ou exclusão de dados cadastrais enviando uma solicitação direta ao Encarregado de Dados no endereço dpo@crivo.ai.',
+        q: 'Como posso exportar ou revogar o consentimento dos meus dados?',
+        a: 'Na aba "Privacidade e LGPD", você pode baixar seus dados em JSON ("Exportar meus dados") ou clicar em "Revogar Consentimento" para limpar os registros locais e encerrar imediatamente a sessão, além de poder acionar dpo@crivo.ai.',
       },
     ];
 
@@ -459,13 +545,51 @@ export function PaginaLgpd(): HTMLElement {
         h(
           'h3',
           { class: 'info-card__title' },
+          icon('cadeado'),
+          h('span', null, 'Regras de Segurança e Controle de Acesso (Login)'),
+        ),
+        h(
+          'ul',
+          { class: 'info-card__list' },
+          h(
+            'li',
+            null,
+            h('strong', null, 'Acesso restrito por perfil: '),
+            `painel exclusivo para gestores prediais e síndicos autorizados; no modo demonstração, apenas ${EMAIL_DEMO_AUTORIZADO} possui acesso e o cadastro público permanece desabilitado.`,
+          ),
+          h(
+            'li',
+            null,
+            h('strong', null, 'Política de senha forte: '),
+            'exigência mínima de 8 caracteres, ao menos 1 letra maiúscula e 1 número ou símbolo, sem espaços em branco.',
+          ),
+          h(
+            'li',
+            null,
+            h('strong', null, 'Proteção contra força bruta: '),
+            'após 5 tentativas consecutivas inválidas, novas tentativas são bloqueadas temporariamente por 30 segundos (HTTP 429 no backend e bloqueio local no navegador).',
+          ),
+          h(
+            'li',
+            null,
+            h('strong', null, 'Expiração de sessão e proteção de formulário: '),
+            'campos sem credenciais pré-preenchidas, comparação em tempo constante no servidor e validade máxima de sessão de 30 minutos.',
+          ),
+        ),
+      ),
+      h(
+        'section',
+        { class: 'info-card', style: 'margin-top: var(--space-4);' },
+        h(
+          'h3',
+          { class: 'info-card__title' },
           icon('escudo'),
           h('span', null, 'Diretriz de Segurança da Informação'),
         ),
         h(
           'p',
           { class: 'info-card__text' },
-          'Todas as conexões e tráfego de dados entre o navegador do usuário, a API RESTful e os dispositivos de telemetria utilizam criptografia de ponta a ponta via protocolo TLS 1.3 / HTTPS. As credenciais de acesso contam com hash criptográfico e a persistência de dados sensíveis adota segregação lógica por condomínio.',
+          'Todas as conexões entre o navegador do gestor, a API RESTful e os módulos preditivos trafegam em canais protegidos via TLS 1.3 / HTTPS em produção, com cookies de sessão marcados como HttpOnly e SameSite=Lax e renderização DOM livre de injeção HTML.',
         ),
       ),
       h(
@@ -480,7 +604,7 @@ export function PaginaLgpd(): HTMLElement {
         h(
           'p',
           { class: 'info-card__text' },
-          'Encerrada a relação contratual ou extinto o condomínio na base da plataforma, os dados de identificação pessoal dos usuários são anonimizados irreversivelmente ou eliminados de forma segura em até 90 dias úteis, mantendo-se estritamente dados estatísticos descaracterizados para pesquisa científica e calibragem dos modelos de machine learning.',
+          'Encerrada a relação contratual ou revogado o consentimento, dados de identificação pessoal do gestor são eliminados ou anonimizados de forma segura, mantendo-se estritamente registros estatísticos descaracterizados quando necessários para pesquisa científica e calibragem dos modelos de machine learning.',
         ),
       ),
     );

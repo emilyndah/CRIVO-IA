@@ -8,9 +8,9 @@ import type {
 } from '../types';
 
 export const MOCK_USUARIO: Usuario = {
-  id: 'usr-1',
-  nome: 'Samuel Faleiro',
-  email: 'samuel@crivo.ia',
+  id: 'usr-gestor-demo',
+  nome: 'Gestor Exemplo',
+  email: 'gestor_exemplo@gmail.com',
   cargo: 'Síndico / Gestor Predial',
 };
 

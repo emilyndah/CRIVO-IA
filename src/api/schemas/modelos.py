@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 class LoginPayload(BaseModel):
     email: str
-    senha: Optional[str] = None
+    senha: str
 
 class RegisterPayload(BaseModel):
     nome: str
