@@ -45,6 +45,7 @@ export function AppShell({ activePath, content }: AppShellOptions): HTMLElement 
   // ── Sidebar ──────────────────────────────────────────
   const navItems = [
     { path: '/app/resultado', label: 'Resultado do mês', ic: 'resultado' as const },
+    { path: '/app/previsao', label: 'Previsão', ic: 'termometro' as const },
     { path: '/app/leitura', label: 'Lançar leitura', ic: 'leitura' as const },
     { path: '/app/unidades', label: 'Unidades', ic: 'unidades' as const },
     {

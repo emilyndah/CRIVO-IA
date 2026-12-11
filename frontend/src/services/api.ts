@@ -13,8 +13,11 @@ import type {
   HistoricoItem,
   LoginPayload,
   NovaLeituraPayload,
+  PedidoPrevisao,
   Predio,
+  RespostaPrevisao,
   ResultadoMes,
+  StatusApi,
   Unidade,
   Usuario,
 } from './types';
@@ -24,6 +27,43 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 function delay(ms = 120): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function requisitarApiReal<T>(caminho: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${caminho}`, init);
+  } catch {
+    throw new Error('Não foi possível conectar ao servidor');
+  }
+
+  if (res.ok) {
+    return res.json() as Promise<T>;
+  }
+
+  if (res.status === 503) {
+    throw new Error('Modelo indisponível no momento');
+  }
+
+  if (res.status === 422) {
+    const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+    const detalhes = Array.isArray(body?.detail) ? body.detail : [];
+    const campos = detalhes
+      .map((item) => {
+        if (item && typeof item === 'object' && 'loc' in item && Array.isArray(item.loc)) {
+          const ultimo = item.loc[item.loc.length - 1];
+          return ultimo !== undefined ? String(ultimo) : null;
+        }
+        return null;
+      })
+      .filter((c): c is string => Boolean(c));
+    const listaCampos = [...new Set(campos)].join(', ');
+    throw new Error(
+      listaCampos ? `Campo inválido: ${listaCampos}.` : 'Dados inválidos na requisição.',
+    );
+  }
+
+  throw new Error(`Erro ao consultar o servidor (${res.status}).`);
 }
 
 // Estado em memória para persistência da sessão mock durante a navegação
@@ -104,7 +144,8 @@ export const api = {
       sessaoAtual = null;
       return;
     }
-    await fetch(`${API_URL}/api/v1/auth/logout`, { method: 'POST', credentials: 'include' });
+    const res = await fetch(`${API_URL}/api/v1/auth/logout`, { method: 'POST', credentials: 'include' });
+    if (!res.ok) throw new Error('Erro ao encerrar sessão');
   },
 
   // ── Prédio ─────────────────────────────────────────────
@@ -239,10 +280,11 @@ export const api = {
       predioAtual.quantidadeUnidades = unidadesAtuais.length;
       return;
     }
-    await fetch(`${API_URL}/api/v1/unidades/${id}`, {
+    const res = await fetch(`${API_URL}/api/v1/unidades/${id}`, {
       method: 'DELETE',
       credentials: 'include',
     });
+    if (!res.ok) throw new Error('Erro ao excluir unidade');
   },
 
   // ── Alertas ────────────────────────────────────────────
@@ -263,10 +305,11 @@ export const api = {
       if (al) al.status = 'lido';
       return;
     }
-    await fetch(`${API_URL}/api/v1/alertas/${id}/lido`, {
+    const res = await fetch(`${API_URL}/api/v1/alertas/${id}/lido`, {
       method: 'PATCH',
       credentials: 'include',
     });
+    if (!res.ok) throw new Error('Erro ao atualizar alerta');
   },
 
   // ── Histórico ──────────────────────────────────────────
@@ -278,5 +321,18 @@ export const api = {
     const res = await fetch(`${API_URL}/api/v1/historico`, { credentials: 'include' });
     if (!res.ok) throw new Error('Erro ao carregar histórico');
     return res.json();
+  },
+
+  // ── IA / Previsão Supervisionada (sempre usa API real) ──
+  async obterSaude(): Promise<StatusApi> {
+    return requisitarApiReal<StatusApi>('/api/v1/health');
+  },
+
+  async preverConsumo(pedido: PedidoPrevisao): Promise<RespostaPrevisao> {
+    return requisitarApiReal<RespostaPrevisao>('/api/v1/previsao', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(pedido),
+    });
   },
 };

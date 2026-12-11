@@ -1,4 +1,7 @@
-   numpy
-   pandas
-   scikit-learn
-   joblib
+numpy==2.3.3
+pandas==2.3.3
+scikit-learn==1.8.0
+joblib==1.5.3
+fastapi==0.129.0
+uvicorn[standard]==0.41.0
+pydantic==2.12.1

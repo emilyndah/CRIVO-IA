@@ -26,6 +26,7 @@ import { PaginaHistorico } from './pages/historico';
 import { PaginaLeitura } from './pages/leitura';
 import { PaginaLgpd } from './pages/lgpd';
 import { PaginaLogin } from './pages/login';
+import { PaginaPrevisao } from './pages/previsao';
 import { PaginaResultado } from './pages/resultado';
 import { PaginaUnidades } from './pages/unidades';
 
@@ -102,6 +103,7 @@ router
   .on('/criar-conta', () => PaginaCadastro())
   .on('/app', () => wrapWithShell('/app/resultado', PaginaResultado))
   .on('/app/resultado', () => wrapWithShell('/app/resultado', PaginaResultado))
+  .on('/app/previsao', () => wrapWithShell('/app/previsao', PaginaPrevisao))
   .on('/app/leitura', () => wrapWithShell('/app/leitura', PaginaLeitura))
   .on('/app/unidades', () => wrapWithShell('/app/unidades', PaginaUnidades))
   .on('/app/alertas', () => wrapWithShell('/app/alertas', PaginaAlertas))

@@ -105,3 +105,20 @@ export interface CriarContaPayload {
   nomePredio: string;
   tipoPredio: TipoPredio;
 }
+
+export interface PedidoPrevisao {
+  data: string; // AAAA-MM-DD
+  temperatura_c: number;
+}
+
+export interface RespostaPrevisao {
+  data: string;
+  temperatura_c: number;
+  fim_de_semana: boolean;
+  consumo_previsto_litros: number;
+}
+
+export interface StatusApi {
+  status: string;
+  modelo_disponivel: boolean;
+}
