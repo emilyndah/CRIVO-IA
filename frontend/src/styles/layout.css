@@ -65,7 +65,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  --logo-h: 38px;
+  --logo-h: 46px;
 }
 
 .nav {
