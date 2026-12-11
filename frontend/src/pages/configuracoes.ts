@@ -119,7 +119,8 @@ export function PaginaConfiguracoes(): HTMLElement {
 
   let sidebarMinimizada: boolean;
   try {
-    sidebarMinimizada = localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
+    const val = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    sidebarMinimizada = val === '1' || val === 'true';
   } catch {
     sidebarMinimizada = false;
   }

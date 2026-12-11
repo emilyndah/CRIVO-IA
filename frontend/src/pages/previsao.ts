@@ -218,7 +218,7 @@ export async function PaginaPrevisao(): Promise<HTMLElement> {
         ),
         h(
           'div',
-          { style: 'text-align: right;' },
+          { class: 'forecast-total' },
           h(
             'div',
             { class: 'mono', style: 'font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--color-text);' },
@@ -543,7 +543,7 @@ export async function PaginaPrevisao(): Promise<HTMLElement> {
     ),
     h(
       'div',
-      { style: 'margin-top: auto; padding-top: var(--space-5); display: flex; justify-content: flex-end;' },
+      { class: 'form-actions', style: 'margin-top: auto; padding-top: var(--space-5);' },
       (btnPrever = h('button', { type: 'submit', class: 'btn btn--lg' }, icon('termometro'), 'Prever')),
     ),
   );

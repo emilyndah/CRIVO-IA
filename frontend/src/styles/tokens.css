@@ -92,8 +92,8 @@
   --text-lg: 1.1875rem;
   --text-xl: 1.4375rem;
   --text-2xl: 1.85rem;
-  --text-3xl: clamp(1.75rem, 1.35rem + 1.2vw, 2.15rem);
-  --text-display: clamp(3rem, 2.2rem + 2.5vw, 3.85rem);
+  --text-3xl: clamp(1.45rem, 1.15rem + 1.2vw, 2.15rem);
+  --text-display: clamp(2.25rem, 1.7rem + 2.5vw, 3.85rem);
 
   --weight-regular: 400;
   --weight-medium: 500;

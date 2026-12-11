@@ -151,8 +151,8 @@ export async function PaginaLeitura(): Promise<HTMLElement> {
     h(
       'div',
       {
-        style:
-          'margin-top: auto; padding-top: var(--space-5); display: flex; gap: var(--space-3); justify-content: flex-end;',
+        class: 'form-actions',
+        style: 'margin-top: auto; padding-top: var(--space-5);',
       },
       h(
         'button',
