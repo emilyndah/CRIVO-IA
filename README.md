@@ -250,6 +250,27 @@ CRIVO-IA/
 
 ---
 
+## 🚀 Publicação
+
+O projeto está preparado para publicar o **backend (FastAPI)** no **Render** e o **frontend (Vite)** na **Vercel**:
+
+1. **Publicar a API no Render:**
+   - Crie um novo serviço (*Blueprint* ou *Web Service*) conectado ao repositório, utilizando o arquivo [`render.yaml`](render.yaml) da raiz.
+   - Build Command: `pip install -r requirements.txt`
+   - Start Command: `uvicorn src.api.main:app --host 0.0.0.0 --port $PORT`
+   - O modelo treinado em `models_saved/modelo_consumo.joblib` já está versionado no Git e será carregado automaticamente.
+2. **Copiar a URL da API:**
+   - Após o deploy no Render concluir, copie a URL pública gerada (ex.: `https://crivo-api.onrender.com`).
+3. **Configurar as variáveis na Vercel:**
+   - No painel do projeto na Vercel (com *Root Directory* definido como `frontend`), adicione a variável de ambiente `VITE_API_URL` com a URL copiada do Render (sem barra no final).
+   - Opcionalmente, configure `VITE_USE_MOCK=true` para manter as demais telas em modo demonstração enquanto os endpoints restantes não são migrados, ou `VITE_USE_MOCK=false` para operar totalmente contra a API. A tela de **Previsão** sempre consulta a API real configurada em `VITE_API_URL`.
+4. **Publicar o frontend na Vercel:**
+   - Faça o deploy do diretório `frontend/`. O arquivo [`frontend/vercel.json`](frontend/vercel.json) redireciona todas as rotas da SPA para `index.html`.
+5. **Liberar o domínio da Vercel no `CORS_ORIGINS` do Render:**
+   - No painel do serviço no Render, configure a variável de ambiente `CORS_ORIGINS` com o domínio publicado na Vercel (ex.: `https://crivo-ia.vercel.app`; para múltiplas origens, separe por vírgula) e reinicie o serviço.
+
+---
+
 ## 📡 Contrato de Integração da API
 
 A comunicação entre a interface de usuário e a camada de inteligência é estritamente tipada e padronizada. O contrato formal com schemas de request/response, códigos HTTP e payloads documentados encontra-se em:
