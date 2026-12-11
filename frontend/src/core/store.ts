@@ -12,7 +12,7 @@ type Listener = () => void;
 class Store {
   public usuario: Usuario | null = null;
   public predio: Predio | null = null;
-  public mesAtivo = '2026-08';
+  public mesAtivo = '2026-12';
   public alertasNaoLidos = 2;
   public toasts: ToastItem[] = [];
 

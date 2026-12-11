@@ -1,25 +1,45 @@
 import { DecompBar } from '../components/DecompBar';
 import { decompor } from '../core/decomposicao';
 import { h } from '../core/dom';
-import { brl, m3, nomeMes } from '../core/format';
+import { brl, m3, mesAno, nomeMes } from '../core/format';
+import { icon } from '../core/icons';
 import { router } from '../core/router';
 import { store } from '../core/store';
 import { api } from '../services/api';
-import type { ResultadoMes } from '../services/types';
+import type { HistoricoItem, ResultadoMes } from '../services/types';
 
 export async function PaginaResultado(): Promise<HTMLElement> {
-  const mesAtual = store.mesAtivo || '2026-08';
+  const mesAtual = store.mesAtivo || '2026-12';
   let dados: ResultadoMes;
+  let historico: HistoricoItem[];
 
   try {
-    dados = await api.obterResultadoMes(mesAtual);
+    [dados, historico] = await Promise.all([
+      api.obterResultadoMes(mesAtual),
+      api.listarHistorico().catch(() => []),
+    ]);
   } catch (e) {
     console.error('Erro ao buscar resultado do mês:', e);
     return h(
       'div',
-      { class: 'empty' },
-      h('h2', { class: 'empty__title' }, 'Não foi possível carregar os dados'),
-      h('p', null, 'Verifique se o serviço está disponível ou tente novamente.'),
+      { class: 'page' },
+      h(
+        'article',
+        { class: 'card empty' },
+        icon('erro', 'empty__icon'),
+        h('h2', { class: 'empty__title' }, 'Não foi possível carregar os dados'),
+        h('p', null, 'Verifique se o serviço está disponível ou tente novamente.'),
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn',
+            style: 'margin-top: var(--space-2);',
+            onClick: () => void router.reload(),
+          },
+          'Tentar novamente',
+        ),
+      ),
     );
   }
 
@@ -31,34 +51,43 @@ export async function PaginaResultado(): Promise<HTMLElement> {
   });
 
   const deltaReais = dados.valorPago - dados.esperado;
+  const volumeEstimado = dados.valorPago / tarifa;
 
-  // ── Header Limpo e Focado ────────────────────────────────
-  const mesNome = nomeMes(dados.mes);
-  const mesesRapidos = [
-    { ref: '2026-06', label: 'Junho' },
-    { ref: '2026-07', label: 'Julho' },
-    { ref: '2026-08', label: 'Agosto' },
-  ];
+  // ── Seletor Dinâmico de Meses ────────────────────────────
+  const mesesDisponiveis: string[] =
+    historico.length > 0
+      ? historico
+          .slice(0, 4)
+          .map((item) => item.mes)
+          .reverse()
+      : ['2026-09', '2026-10', '2026-11', '2026-12'];
+
+  if (!mesesDisponiveis.includes(dados.mes)) {
+    mesesDisponiveis.push(dados.mes);
+  }
 
   const seletorMeses = h(
     'div',
-    { class: 'segmented', role: 'group', 'aria-label': 'Selecionar mês' },
-    ...mesesRapidos.map((m) =>
+    { class: 'segmented', role: 'group', 'aria-label': 'Selecionar mês de referência' },
+    ...mesesDisponiveis.map((mesRef) =>
       h(
         'button',
         {
           type: 'button',
-          'aria-pressed': dados.mes === m.ref ? 'true' : 'false',
+          'aria-pressed': dados.mes === mesRef ? 'true' : 'false',
           onClick: () => {
-            store.setMesAtivo(m.ref);
-            router.navigate('/app/resultado');
+            if (store.mesAtivo === mesRef) return;
+            store.setMesAtivo(mesRef);
+            void router.reload();
           },
         },
-        m.label,
+        nomeMes(mesRef).replace(/^[a-z]/, (c) => c.toUpperCase()),
       ),
     ),
   );
 
+  // ── Header Limpo e Focado ────────────────────────────────
+  const mesNome = nomeMes(dados.mes);
   const header = h(
     'header',
     { class: 'page-header' },
@@ -72,24 +101,37 @@ export async function PaginaResultado(): Promise<HTMLElement> {
         `Monitoramento de consumo hídrico · ${store.predio?.nome || 'Condomínio Exemplo'}`,
       ),
     ),
-    h('div', { class: 'page-header__actions' }, seletorMeses),
+    h(
+      'div',
+      { class: 'page-header__actions' },
+      seletorMeses,
+      h(
+        'a',
+        {
+          href: '/app/leitura',
+          class: 'btn btn--sm',
+        },
+        icon('mais'),
+        'Lançar leitura',
+      ),
+    ),
   );
 
-  // ── Card 1 (Foco Principal): Valor Pago + Decomposição ───
+  // ── Card Principal: Valor Pago + Decomposição ────────────
   const cardResultado = h(
     'article',
     { class: 'card card--hover enter', style: '--i: 0;' },
     h(
       'div',
       { class: 'card__header' },
-      h('span', { class: 'card__eyebrow' }, `Valor pago em ${mesNome}`),
+      h('span', { class: 'card__eyebrow' }, `Valor pago em ${mesAno(dados.mes)}`),
       h(
         'span',
         {
           class: 'card__eyebrow',
-          style: 'font-weight: var(--weight-semibold); color: var(--tinta-800);',
+          style: 'font-weight: var(--weight-semibold); color: var(--color-text);',
         },
-        `Esperado para o seu perfil: ${brl(dados.esperado)}`,
+        `Esperado para o seu perfil: ${brl(dados.esperado)} · ~${m3(volumeEstimado)}`,
       ),
     ),
     h(
@@ -103,7 +145,7 @@ export async function PaginaResultado(): Promise<HTMLElement> {
         {
           class: 'mono',
           style:
-            'font-size: var(--text-display); font-weight: var(--weight-bold); line-height: 1; letter-spacing: -0.035em; color: var(--tinta-900);',
+            'font-size: var(--text-display); font-weight: var(--weight-bold); line-height: 1; letter-spacing: -0.035em; color: var(--color-text);',
         },
         brl(dados.valorPago),
       ),
@@ -118,7 +160,14 @@ export async function PaginaResultado(): Promise<HTMLElement> {
               ? `+${brl(deltaReais)} acima do esperado`
               : `${brl(Math.abs(deltaReais))} abaixo do esperado`,
           )
-        : null,
+        : h(
+            'span',
+            {
+              class: 'tag tag--marca',
+              style: 'font-size: var(--text-xs); padding: 0.25rem 0.65rem;',
+            },
+            'Dentro do esperado',
+          ),
     ),
     DecompBar({
       decomposicao: d,
@@ -133,100 +182,7 @@ export async function PaginaResultado(): Promise<HTMLElement> {
     ),
   );
 
-  // ── Card 2: Lançar Leitura Rápida ────────────────────────
-  let inputValor: HTMLInputElement;
-  let previewM3: HTMLElement;
-
-  const atualizarPreview = () => {
-    const v = parseFloat(inputValor.value.replace(',', '.'));
-    if (!isNaN(v) && v > 0) {
-      previewM3.textContent = `Equivale a cerca de ${m3(v / tarifa)} de água.`;
-    } else {
-      previewM3.textContent = 'Informe o valor da conta para atualizar o resultado.';
-    }
-  };
-
-  const formLeitura = h(
-    'form',
-    {
-      style: 'display: flex; flex-direction: column; flex: 1; gap: var(--space-4);',
-      onSubmit: async (e: Event) => {
-        e.preventDefault();
-        const v = parseFloat(inputValor.value.replace(',', '.'));
-        if (isNaN(v) || v <= 0) {
-          store.addToast('Informe um valor pago válido em R$', 'erro');
-          return;
-        }
-        try {
-          await api.lancarLeitura({
-            data: new Date().toISOString().slice(0, 10),
-            valorPago: v,
-          });
-          store.addToast('Leitura registrada com sucesso!', 'sucesso');
-          router.navigate('/app/resultado');
-        } catch {
-          store.addToast('Erro ao registrar leitura.', 'erro');
-        }
-      },
-    },
-    h(
-      'div',
-      { class: 'field' },
-      h('label', { class: 'field__label', for: 'quick-tipo' }, 'Tipo'),
-      h('input', {
-        id: 'quick-tipo',
-        class: 'input',
-        type: 'text',
-        value: 'Água',
-        disabled: true,
-        style: 'background: var(--color-surface-muted); color: var(--color-text-muted);',
-      }),
-    ),
-    h(
-      'div',
-      { class: 'field' },
-      h('label', { class: 'field__label', for: 'quick-valor' }, 'Valor pago (R$)'),
-      (inputValor = h('input', {
-        id: 'quick-valor',
-        class: 'input input--mono',
-        type: 'number',
-        step: '0.01',
-        min: '1',
-        value: String(dados.valorPago),
-        placeholder: 'Ex: 187',
-        onInput: atualizarPreview,
-      })),
-      (previewM3 = h(
-        'span',
-        { class: 'field__hint' },
-        `Equivale a cerca de ${m3(dados.valorPago / tarifa)} de água.`,
-      )),
-    ),
-    h(
-      'div',
-      {
-        style: 'margin-top: auto; display: grid; gap: var(--space-3); padding-top: var(--space-2);',
-      },
-      h('button', { type: 'submit', class: 'btn btn--block btn--lg' }, 'Enviar leitura'),
-      h(
-        'p',
-        {
-          style:
-            'font-size: var(--text-xs); color: var(--color-text-subtle); margin: 0; line-height: 1.45;',
-        },
-        'Se pular um dia ou uma semana, tudo bem. O Crivo continua com o que já tem.',
-      ),
-    ),
-  );
-
-  const cardLancar = h(
-    'article',
-    { class: 'card enter', style: '--i: 1;' },
-    h('div', { class: 'card__header' }, h('h2', { class: 'card__title' }, 'Lançar leitura')),
-    formLeitura,
-  );
-
-  // ── Card 3: Unidades Parecidas ───────────────────────────
+  // ── Card 2: Unidades Parecidas ───────────────────────────
   const maxUnidadeVal = Math.max(...dados.unidadesParecidas.map((u) => u.valorPago), 200);
   const linhasUnidades = dados.unidadesParecidas.map((u) => {
     const pctWidth = Math.min(100, Math.round((u.valorPago / maxUnidadeVal) * 100));
@@ -240,7 +196,7 @@ export async function PaginaResultado(): Promise<HTMLElement> {
           'span',
           {
             style: u.destaque
-              ? 'font-weight: var(--weight-semibold); color: var(--tinta-900);'
+              ? 'font-weight: var(--weight-semibold); color: var(--color-text);'
               : '',
           },
           u.nome,
@@ -266,7 +222,7 @@ export async function PaginaResultado(): Promise<HTMLElement> {
 
   const cardUnidades = h(
     'article',
-    { class: 'card enter', style: '--i: 2;' },
+    { class: 'card enter', style: '--i: 1;' },
     h(
       'div',
       { class: 'card__header' },
@@ -275,12 +231,7 @@ export async function PaginaResultado(): Promise<HTMLElement> {
         'a',
         {
           href: '/app/unidades',
-          class: 'btn btn--subtle',
-          style: 'min-height: 2rem; font-size: var(--text-xs);',
-          onClick: (e: MouseEvent) => {
-            e.preventDefault();
-            router.navigate('/app/unidades');
-          },
+          class: 'btn btn--subtle btn--sm',
         },
         'Ver unidades →',
       ),
@@ -289,33 +240,39 @@ export async function PaginaResultado(): Promise<HTMLElement> {
     h('p', { class: 'card__note' }, 'Comparação anônima entre unidades de porte semelhante.'),
   );
 
-  // ── Card 4: Alertas do Mês ───────────────────────────────
-  const itensAlertas = dados.alertasDesteMes.map((a) => {
-    return h(
-      'div',
-      { class: `alert-item ${a.tipo === 'alta' ? 'alert-item--alta' : ''}` },
-      h('div', { class: 'alert-item__title' }, a.titulo),
-      h('div', { class: 'alert-item__desc' }, a.descricao),
-    );
-  });
+  // ── Card 3: Alertas do Mês ───────────────────────────────
+  const itensAlertas =
+    dados.alertasDesteMes.length > 0
+      ? dados.alertasDesteMes.map((a) =>
+          h(
+            'div',
+            {
+              class: `alert-item ${a.tipo === 'alta' || a.tipo === 'noturno' ? 'alert-item--alta' : ''}`,
+            },
+            h('div', { class: 'alert-item__title' }, a.titulo),
+            h('div', { class: 'alert-item__desc' }, a.descricao),
+          ),
+        )
+      : [
+          h(
+            'div',
+            { class: 'callout callout--ok', style: 'margin-top: 0;' },
+            'Nenhum alerta de anomalia ou reajuste registrado para este mês.',
+          ),
+        ];
 
   const cardAlertas = h(
     'article',
-    { class: 'card enter', style: '--i: 3;' },
+    { class: 'card enter', style: '--i: 2;' },
     h(
       'div',
       { class: 'card__header' },
-      h('h2', { class: 'card__title' }, 'Alertas'),
+      h('h2', { class: 'card__title' }, 'Alertas do mês'),
       h(
         'a',
         {
           href: '/app/alertas',
-          class: 'btn btn--subtle',
-          style: 'min-height: 2rem; font-size: var(--text-xs);',
-          onClick: (e: MouseEvent) => {
-            e.preventDefault();
-            router.navigate('/app/alertas');
-          },
+          class: 'btn btn--subtle btn--sm',
         },
         'Ver todos →',
       ),
@@ -323,9 +280,8 @@ export async function PaginaResultado(): Promise<HTMLElement> {
     h('div', null, ...itensAlertas),
   );
 
-  // ── Grade Bento Simétrica e Coesa ────────────────────────
-  const gridPrincipal = h('div', { class: 'grid grid--main-aside' }, cardResultado, cardLancar);
-  const gridSecundario = h('div', { class: 'grid grid--main-aside' }, cardUnidades, cardAlertas);
+  // ── Grade Focada: Card Principal em cima + 2 Colunas abaixo ──
+  const gridSecundario = h('div', { class: 'grid grid--2' }, cardUnidades, cardAlertas);
 
-  return h('div', { class: 'page' }, header, gridPrincipal, gridSecundario);
+  return h('div', { class: 'page' }, header, cardResultado, gridSecundario);
 }

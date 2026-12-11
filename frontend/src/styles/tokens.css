@@ -6,77 +6,81 @@
    ========================================================================== */
 
 :root {
-  /* ---------- Paleta bruta (todas as cores oficiais) ---------- */
+  /* ---------- Paleta oficial da marca ---------- */
+  --petroleo: #0b3b52; /* Seriedade, textos, sidebar e ações principais */
+  --ciano: #00bbd7; /* Água limpa, tecnologia e foco */
+  --verde-agua: #00bbb1; /* Sustentabilidade, equilíbrio e economia */
 
-  /* Tinta — texto e fundos escuros */
-  --tinta-900: #10262b;
-  --tinta-800: #17363c;
-  --tinta-700: #2f4a50;
+  /* Tinta / Petróleo — texto e fundos escuros */
+  --tinta-900: var(--petroleo);
+  --tinta-800: color-mix(in srgb, var(--petroleo) 88%, #000000);
+  --tinta-700: color-mix(in srgb, var(--petroleo) 78%, #ffffff);
 
-  /* Ardósia / Tarifa — reajuste, sem ação */
-  --ardosia-700: #4b6170;
-  --ardosia-600: #6b8190; /* Tarifa */
-  --ardosia-500: #7c8f96;
-  --ardosia-400: #8fa5b3;
-  --ardosia-300: #9db2b5;
+  /* Ardósia / Tarifa — derivados neutros do Petróleo */
+  --ardosia-700: color-mix(in srgb, var(--petroleo) 72%, #ffffff);
+  --ardosia-600: color-mix(in srgb, var(--petroleo) 58%, #ffffff); /* Tarifa */
+  --ardosia-500: color-mix(in srgb, var(--petroleo) 46%, #ffffff);
+  --ardosia-400: color-mix(in srgb, var(--petroleo) 34%, #ffffff);
+  --ardosia-300: color-mix(in srgb, var(--petroleo) 24%, #ffffff);
 
-  /* Névoa e Papel — fundos suaves */
-  --nevoa-400: #c9d6d4;
-  --nevoa-300: #dce3e0;
+  /* Neutros cinza e branco — fundos e superfícies */
+  --nevoa-400: #bccad0;
+  --nevoa-300: #d8e1e4;
   --cinza-300: #cfcfcf;
-  --papel: #f5f2ea;
+  --papel: #f2f5f6;
   --branco: #ffffff;
 
-  /* Turquesa — logo, destaques e fundos de marca */
-  --turquesa-500: #00b9d9; /* Turquesa oficial */
-  --turquesa-510: #00bbc6;
-  --turquesa-520: #00bbd5;
-  --turquesa-530: #00bbd7;
-  --turquesa-300: #00cfda;
-  --turquesa-funda: #0b7285; /* Botões e links com texto branco */
+  /* Destaques da marca — somente Ciano, Verde-água e Petróleo */
+  --turquesa-500: var(--ciano);
+  --turquesa-300: var(--verde-agua);
+  --turquesa-funda: var(--petroleo);
 
-  /* Alerta — uso acima do esperado */
+  /* Alerta (terracota) — uso exclusivo para alertas e anomalias nos gráficos */
   --alerta-600: #c2410c;
   --alerta-800: #8a2f0a;
   --alerta-400: #f08a5d;
   --alerta-050: #fdebdd;
 
   /* ---------- Tokens semânticos ---------- */
-  --color-bg: #f2f5f6;
+  --color-bg: var(--papel);
   --color-bg-soft: #e9eff1;
   --color-surface: var(--branco);
   --color-surface-muted: #f7f9fa;
-  --color-border: #d8e1e4;
-  --color-border-strong: #bccad0;
+  --color-border: var(--nevoa-300);
+  --color-border-strong: var(--nevoa-400);
 
-  --color-text: var(--tinta-900);
+  --color-text: var(--petroleo);
   --color-text-muted: var(--ardosia-700);
   --color-text-subtle: var(--ardosia-500);
   --color-text-inverse: var(--branco);
 
-  --color-brand: var(--turquesa-500);
-  --color-brand-strong: var(--turquesa-funda);
-  --color-brand-soft: color-mix(in srgb, var(--turquesa-500) 12%, var(--branco));
+  --color-brand: var(--ciano);
+  --color-brand-accent: var(--verde-agua);
+  --color-brand-strong: var(--petroleo);
+  --color-brand-soft: color-mix(in srgb, var(--verde-agua) 12%, var(--branco));
 
-  --color-expected: var(--tinta-900);
+  --color-expected: var(--petroleo);
   --color-tariff: var(--ardosia-600);
   --color-overuse: var(--alerta-600);
   --color-overuse-text: var(--alerta-800);
   --color-overuse-bg: var(--alerta-050);
 
-  --color-success: var(--turquesa-funda);
-  --color-focus: var(--turquesa-500);
+  --color-success: var(--verde-agua);
+  --color-focus: var(--ciano);
 
-  --gradient-brand: linear-gradient(
-    120deg,
-    var(--turquesa-300) 0%,
-    var(--turquesa-500) 45%,
-    var(--turquesa-funda) 100%
-  );
+  --gradient-brand: linear-gradient(120deg, var(--ciano) 0%, var(--verde-agua) 100%);
   --gradient-ink:
-    radial-gradient(120% 80% at 0% 0%, rgba(0, 185, 217, 0.16) 0%, transparent 55%),
-    radial-gradient(90% 70% at 100% 100%, rgba(0, 207, 218, 0.1) 0%, transparent 60%),
-    var(--tinta-900);
+    radial-gradient(
+      120% 80% at 0% 0%,
+      color-mix(in srgb, var(--ciano) 20%, transparent) 0%,
+      transparent 55%
+    ),
+    radial-gradient(
+      90% 70% at 100% 100%,
+      color-mix(in srgb, var(--verde-agua) 14%, transparent) 0%,
+      transparent 60%
+    ),
+    var(--petroleo);
 
   /* ---------- Tipografia ---------- */
   --font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -115,11 +119,11 @@
   --radius-xl: 18px;
   --radius-pill: 999px;
 
-  --shadow-xs: 0 1px 2px rgba(16, 38, 43, 0.04);
-  --shadow-sm: 0 1px 3px rgba(16, 38, 43, 0.06), 0 4px 10px -4px rgba(16, 38, 43, 0.06);
-  --shadow-md: 0 2px 6px rgba(16, 38, 43, 0.06), 0 10px 22px -8px rgba(16, 38, 43, 0.1);
-  --shadow-lg: 0 4px 8px -2px rgba(16, 38, 43, 0.07), 0 16px 32px -8px rgba(16, 38, 43, 0.14);
-  --shadow-brand: 0 8px 22px -6px rgba(11, 114, 133, 0.45);
+  --shadow-xs: 0 1px 2px rgba(11, 59, 82, 0.05);
+  --shadow-sm: 0 1px 3px rgba(11, 59, 82, 0.06), 0 4px 10px -4px rgba(11, 59, 82, 0.06);
+  --shadow-md: 0 2px 6px rgba(11, 59, 82, 0.06), 0 10px 22px -8px rgba(11, 59, 82, 0.1);
+  --shadow-lg: 0 4px 8px -2px rgba(11, 59, 82, 0.08), 0 16px 32px -8px rgba(11, 59, 82, 0.15);
+  --shadow-brand: 0 8px 22px -6px rgba(11, 59, 82, 0.42);
 
   /* ---------- Movimento ---------- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -130,8 +134,10 @@
 
   /* ---------- Layout ---------- */
   --sidebar-width: 15.5rem;
+  --sidebar-width-collapsed: 4.5rem;
   --content-max: 78rem;
   --z-drawer: 40;
+  --z-modal: 55;
   --z-toast: 60;
 }
 
@@ -141,4 +147,78 @@
     --duration-base: 0ms;
     --duration-slow: 0ms;
   }
+}
+
+/* ---------- Tema Escuro (Petróleo profundo + Ciano + Verde-água) ---------- */
+:root[data-theme='escuro'] {
+  color-scheme: dark;
+
+  --color-bg: #061d29;
+  --color-bg-soft: #092433;
+  --color-surface: #0b2c3d;
+  --color-surface-muted: #0f374c;
+  --color-border: #1b4d66;
+  --color-border-strong: #276382;
+
+  --color-text: #f1f6f8;
+  --color-text-muted: #b4cad5;
+  --color-text-subtle: #89a8b8;
+  --color-text-inverse: #061d29;
+
+  --color-brand: var(--ciano);
+  --color-brand-accent: var(--verde-agua);
+  --color-brand-strong: var(--ciano);
+  --color-brand-soft: color-mix(in srgb, var(--ciano) 16%, #0b2c3d);
+
+  --color-expected: var(--ciano);
+  --color-tariff: #7ba1b5;
+  --color-overuse: #fb923c;
+  --color-overuse-text: #ffedd5;
+  --color-overuse-bg: #3a1c10;
+
+  --color-success: var(--verde-agua);
+  --color-focus: var(--ciano);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 10px -4px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.3), 0 10px 22px -8px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 4px 10px -2px rgba(0, 0, 0, 0.35), 0 16px 32px -8px rgba(0, 0, 0, 0.45);
+  --shadow-brand: 0 8px 22px -6px rgba(0, 187, 215, 0.35);
+}
+
+/* ---------- Tema Alto Contraste (WCAG AAA >= 7:1) ---------- */
+:root[data-theme='alto-contraste'] {
+  color-scheme: dark;
+
+  --color-bg: #000000;
+  --color-bg-soft: #000000;
+  --color-surface: #0a0a0a;
+  --color-surface-muted: #141414;
+  --color-border: #ffffff;
+  --color-border-strong: #00e5ff;
+
+  --color-text: #ffffff;
+  --color-text-muted: #e6f7ff;
+  --color-text-subtle: #d0eaf5;
+  --color-text-inverse: #000000;
+
+  --color-brand: #00e5ff;
+  --color-brand-accent: #00f5d4;
+  --color-brand-strong: #00e5ff;
+  --color-brand-soft: #002b36;
+
+  --color-expected: #00e5ff;
+  --color-tariff: #d0eaf5;
+  --color-overuse: #ff8a50;
+  --color-overuse-text: #ffd166;
+  --color-overuse-bg: #2a1200;
+
+  --color-success: #00f5d4;
+  --color-focus: #ffd166;
+
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-brand: none;
 }

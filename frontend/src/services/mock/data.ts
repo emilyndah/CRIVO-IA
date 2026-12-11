@@ -26,7 +26,7 @@ export const MOCK_PREDIO: Predio = {
 };
 
 export const MOCK_RESULTADO_AGOSTO: ResultadoMes = {
-  mes: '2026-08',
+  mes: '2026-12',
   valorPago: 187,
   esperado: 165,
   reajusteTarifa: 8,
@@ -55,16 +55,16 @@ export const MOCK_RESULTADO_AGOSTO: ResultadoMes = {
     {
       id: 'alt-1',
       titulo: 'Uso alto 3 meses seguidos',
-      descricao: 'Água, desde junho. Possível vazamento.',
+      descricao: 'Água, desde outubro. Possível vazamento.',
       tipo: 'alta',
-      criadoEm: '2026-08-25T10:00:00Z',
+      criadoEm: '2026-12-10T10:00:00Z',
     },
     {
       id: 'alt-2',
       titulo: 'Reajuste de tarifa aplicado',
       descricao: 'Já considerado no cálculo deste mês.',
       tipo: 'tarifa',
-      criadoEm: '2026-08-01T00:00:00Z',
+      criadoEm: '2026-12-01T00:00:00Z',
     },
   ],
 };
@@ -98,12 +98,12 @@ export const MOCK_ALERTAS: AlertaCompleto[] = [
   {
     id: 'alt-1',
     titulo: 'Uso alto 3 meses seguidos',
-    descricao: 'Água, desde junho. Possível vazamento.',
+    descricao: 'Água, desde outubro. Possível vazamento.',
     tipo: 'alta',
     unidade: 'Apto 302',
     status: 'pendente',
     impactoEstimado: '+R$ 14 no mês',
-    criadoEm: '2026-08-25T10:00:00Z',
+    criadoEm: '2026-12-10T10:00:00Z',
   },
   {
     id: 'alt-2',
@@ -112,7 +112,7 @@ export const MOCK_ALERTAS: AlertaCompleto[] = [
     tipo: 'tarifa',
     status: 'lido',
     impactoEstimado: '+R$ 8 na fatura',
-    criadoEm: '2026-08-01T00:00:00Z',
+    criadoEm: '2026-12-01T00:00:00Z',
   },
   {
     id: 'alt-3',
@@ -123,7 +123,7 @@ export const MOCK_ALERTAS: AlertaCompleto[] = [
     unidade: 'Área Comum (Churrasqueira/Jardim)',
     status: 'pendente',
     impactoEstimado: '~350 litros de água desperdiçados',
-    criadoEm: '2026-08-18T06:15:00Z',
+    criadoEm: '2026-12-08T06:15:00Z',
   },
   {
     id: 'alt-4',
@@ -132,13 +132,13 @@ export const MOCK_ALERTAS: AlertaCompleto[] = [
       'Semana com pico de 33°C em Anápolis. O consumo esperado foi ajustado e compensado pelo modelo.',
     tipo: 'info',
     status: 'lido',
-    criadoEm: '2026-08-10T14:30:00Z',
+    criadoEm: '2026-12-04T14:30:00Z',
   },
 ];
 
 export const MOCK_HISTORICO: HistoricoItem[] = [
   {
-    mes: '2026-08',
+    mes: '2026-12',
     valorPago: 187,
     esperado: 165,
     reajusteTarifa: 8,
@@ -147,7 +147,7 @@ export const MOCK_HISTORICO: HistoricoItem[] = [
     alertaAtivo: true,
   },
   {
-    mes: '2026-07',
+    mes: '2026-11',
     valorPago: 175,
     esperado: 162,
     reajusteTarifa: 5,
@@ -156,7 +156,7 @@ export const MOCK_HISTORICO: HistoricoItem[] = [
     alertaAtivo: true,
   },
   {
-    mes: '2026-06',
+    mes: '2026-10',
     valorPago: 168,
     esperado: 160,
     reajusteTarifa: 0,
@@ -165,7 +165,7 @@ export const MOCK_HISTORICO: HistoricoItem[] = [
     alertaAtivo: true,
   },
   {
-    mes: '2026-05',
+    mes: '2026-09',
     valorPago: 160,
     esperado: 160,
     reajusteTarifa: 0,
@@ -174,7 +174,7 @@ export const MOCK_HISTORICO: HistoricoItem[] = [
     alertaAtivo: false,
   },
   {
-    mes: '2026-04',
+    mes: '2026-08',
     valorPago: 162,
     esperado: 160,
     reajusteTarifa: 0,
@@ -183,7 +183,7 @@ export const MOCK_HISTORICO: HistoricoItem[] = [
     alertaAtivo: false,
   },
   {
-    mes: '2026-03',
+    mes: '2026-07',
     valorPago: 158,
     esperado: 160,
     reajusteTarifa: 0,

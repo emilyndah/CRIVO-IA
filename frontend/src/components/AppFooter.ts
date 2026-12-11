@@ -11,13 +11,13 @@ export function AppFooter(): HTMLElement {
     router.navigate(path);
   };
 
-  const badge = h('span', { class: 'footer__badge' }, 'CRIVO v1.0.0');
+  const badge = h('span', { class: 'footer__badge' }, 'CRIVO v3.3.3');
 
   const copyright = h(
     'span',
     { class: 'footer__copyright' },
     '© 2026 CRIVO – Inteligência Hídrica ',
-    h('span', { class: 'footer__subversion' }, '(v1.0.0)'),
+    h('span', { class: 'footer__subversion' }, '(v3.3.3)'),
   );
 
   const linkLgpd = h(

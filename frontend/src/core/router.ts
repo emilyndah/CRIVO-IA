@@ -1,4 +1,4 @@
-import { mount } from './dom';
+import { h, mount } from './dom';
 
 export type RouteHandler = (params: Record<string, string>) => HTMLElement | Promise<HTMLElement>;
 
@@ -16,7 +16,7 @@ class Router {
 
   constructor() {
     window.addEventListener('popstate', () => {
-      this.resolve(window.location.pathname);
+      void this.resolve(window.location.pathname);
     });
 
     // Intercepta cliques em links internos
@@ -65,15 +65,63 @@ class Router {
     return this;
   }
 
-  public navigate(path: string): void {
-    if (this.currentPath === path) return;
-    window.history.pushState({}, '', path);
-    this.resolve(path);
+  public navigate(path: string, options?: { force?: boolean }): void {
+    if (this.currentPath === path && !options?.force) return;
+    if (this.currentPath !== path) {
+      window.history.pushState({}, '', path);
+    }
+    void this.resolve(path);
   }
 
   public replace(path: string): void {
     window.history.replaceState({}, '', path);
-    this.resolve(path);
+    void this.resolve(path);
+  }
+
+  public reload(): Promise<HTMLElement | null> {
+    return this.resolve(this.getCurrentPath());
+  }
+
+  private renderNotFound(path: string): HTMLElement {
+    return h(
+      'div',
+      {
+        class: 'page',
+        style: 'min-height: 70dvh; display: grid; place-items: center; padding: var(--space-8);',
+      },
+      h(
+        'article',
+        { class: 'card empty', style: 'max-width: 30rem; width: 100%;' },
+        h('span', { class: 'tag tag--alerta' }, 'Erro 404'),
+        h('h1', { class: 'empty__title' }, 'Página não encontrada'),
+        h('p', null, `O endereço "${path}" não existe ou foi movido.`),
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn',
+            style: 'margin-top: var(--space-3);',
+            onClick: () => this.navigate('/'),
+          },
+          'Voltar ao início',
+        ),
+      ),
+    );
+  }
+
+  private renderLoadingSkeleton(): HTMLElement {
+    return h(
+      'div',
+      { class: 'page', 'aria-busy': 'true', 'aria-label': 'Carregando conteúdo' },
+      h('div', { class: 'skeleton', style: 'height: 2.5rem; width: 16rem;' }),
+      h('div', { class: 'skeleton', style: 'height: 12rem; width: 100%;' }),
+      h(
+        'div',
+        { class: 'grid grid--2' },
+        h('div', { class: 'skeleton', style: 'height: 10rem;' }),
+        h('div', { class: 'skeleton', style: 'height: 10rem;' }),
+      ),
+    );
   }
 
   public async resolve(path: string): Promise<HTMLElement | null> {
@@ -82,6 +130,14 @@ class Router {
     }
     this.isResolving = true;
     this.currentPath = path;
+
+    let loadingTimer: number | undefined;
+    const mainEl = document.getElementById('main-content');
+    if (mainEl) {
+      loadingTimer = window.setTimeout(() => {
+        mount(mainEl, this.renderLoadingSkeleton());
+      }, 90);
+    }
 
     try {
       for (const route of this.routes) {
@@ -93,6 +149,7 @@ class Router {
           });
 
           const el = await route.handler(params);
+          if (loadingTimer !== undefined) window.clearTimeout(loadingTimer);
           if (this.target && el) {
             mount(this.target, el);
             window.scrollTo(0, 0);
@@ -101,9 +158,15 @@ class Router {
         }
       }
 
-      console.warn('[Router] Rota não encontrada:', path);
-      return null;
+      if (loadingTimer !== undefined) window.clearTimeout(loadingTimer);
+      const notFoundEl = this.renderNotFound(path);
+      if (this.target) {
+        mount(this.target, notFoundEl);
+        window.scrollTo(0, 0);
+      }
+      return notFoundEl;
     } finally {
+      if (loadingTimer !== undefined) window.clearTimeout(loadingTimer);
       this.isResolving = false;
     }
   }
